@@ -4,7 +4,7 @@ const STORY_ROOTS={
  rain:{title:'雨天借傘',scene:'cafe',owner:'hao',description:'雨點敲著咖啡館的玻璃。許浩握著一封摺了又摺的信，站在門邊望向車站。\n「我忘了帶傘。其實……我也不知道該不該去見那個人。」',choices:[['借出自己的傘，陪他走到車站',['做好事','給人方便'],6],['先聽他說說擔心的事',['說好話','給人希望'],3],['先把店裡的事處理完',[],0]],followup:{title:'雨後的回信',description:'雨停後，許浩帶著寫好的信回來。他把信放在桌上，指尖仍壓著信封。\n「那天之後，我一直想把沒說出口的話寄出去。」',choices:[['陪他確認想說的話',['給人信心','說好話'],3],['替他寄出信',['做好事','給人方便'],4],['讓他自己決定',[],0]]}},
  bread:{title:'剩食分享',scene:'bakery',owner:'yu',description:'雨柔看著賣不完的麵包，擔心今晚又要丟掉。你會怎麼做？',choices:[['幫她把麵包送給需要的居民',['做好事','給人歡喜'],8],['一起規劃保存與分享時間',['存好心','給人方便'],4],['讓她自己決定怎麼處理',[],0]],followup:{title:'鄰里的餐桌',description:'收到麵包的居民提議在店前擺一張分享桌。雨柔想聽你的想法。',choices:[['一起安排分享桌',['做好事','給人歡喜'],6],['先確認居民真正需要什麼',['存好心','給人方便'],3],['讓大家自行討論',[],0]]}},
  exam:{title:'考卷上的紅字',scene:'school',owner:'ning',description:'子寧把退回的考卷對折，塞進課本下面。紅筆的痕跡仍從書頁露出來。\n「我知道要改，可是一攤開，就覺得大家都在等我再錯一次。」',choices:[['陪她找出不懂的題目',['給人信心','做好事'],6],['告訴她分數不等於全部的努力',['說好話','給人希望'],3],['讓她先獨處',[],0]],followup:{title:'重新寫下的答案',description:'隔天，子寧帶著修改過的考卷回到教室。她指著自己重新寫的一題，仍不敢確定。\n「如果下次又錯，我是不是就沒有進步？」',choices:[['陪她練習並肯定進步',['給人信心','做好事'],5],['聽她說真正害怕的事',['存好心','給人希望'],3],['尊重她自己安排',[],0]]}},
- bench:{title:'不能坐的長椅',scene:'park',owner:'an',description:'公園長椅的木板鬆了。陳安正在想怎麼讓居民安全使用。',choices:[['幫他修理並設置提醒',['做好事','給人方便'],7],['幫忙找願意協助的居民',['給人希望','給人方便'],4],['等維修人員處理',[],0]],followup:{title:'長椅旁的新朋友',description:'長椅修好後，兩位原本不熟的居民開始聊天。陳安想辦一次小聚。',choices:[['幫忙準備公園小聚',['給人歡喜','做好事'],6],['協助邀請獨居長者',['存好心','給人方便'],4],['讓聚會自然發生',[],0]]}},
+ bench:{title:'不能坐的長椅',scene:'park',owner:'an',description:'長椅一坐就傳來輕響。陳安用繩子圍住椅腳，手裡還攥著鬆動的螺絲。\n「我想讓大家有地方歇腳，但得先確定沒人會受傷。」',choices:[['幫他修理並設置提醒',['做好事','給人方便'],7],['幫忙找願意協助的居民',['給人希望','給人方便'],4],['等維修人員處理',[],0]],followup:{title:'長椅旁的新朋友',description:'隔天，兩位經過的居民在長椅附近停下，聊起每天散步的路線。陳安想把這份偶遇變成一場輕鬆的小聚。\n「就算椅子還在修，也能先替大家留一個說話的地方。」',choices:[['幫忙準備公園小聚',['給人歡喜','做好事'],6],['協助邀請獨居長者',['存好心','給人方便'],4],['讓聚會自然發生',[],0]]}},
  neighbors:{title:'街角的爭執',scene:'shop',owner:'mei',description:'雜貨店的貨架前，一位居民抱著最後一袋米，另一位說自己已經排了很久。美玲站在兩人中間，放輕了聲音。\n「我們先別急，讓每個人都把話說完，好嗎？」',choices:[['先分別聽完兩人的需要',['存好心','給人方便'],5],['用溫和的話請大家冷靜',['說好話','給人歡喜'],3],['不介入爭執',[],0]],followup:{title:'重新打開的門',description:'隔天，美玲把一塊空白木板靠在店門邊，旁邊放著便條紙。\n「如果大家能把需要和能幫的事寫下來，也許就不用再為最後一袋米吵起來。」',choices:[['幫忙設計並張貼留言板',['做好事','給人方便'],5],['鼓勵居民留下第一張便條',['給人信心','說好話'],3],['讓店主自行決定',[],0]]}}
 };
 const STORY_OWNER={town:'gran',cafe:'hao',school:'ning',bakery:'yu',shop:'mei',park:'an'};
@@ -44,6 +44,22 @@ const SCHOOL_OUTCOMES={
   ['你尊重子寧的安排。她把練習簿帶回家，說等自己準備好了，再把其中一張卡片放進共用筆記。']
  ]
 };
+const PARK_OUTCOMES={
+ bench:[
+  ['你和陳安換好鬆動的木板，又在旁邊立起提醒牌。第一位散步的居民試著坐下，笑著說這裡終於能歇歇腳。','你們發現木板內側還有裂痕，只好先圍起座位。陳安記下尺寸，約好找到合適的材料再修。'],
+  ['你請來熟悉木工的鄰居，大家一起檢查椅腳，換上穩固的木板。陳安把每一顆螺絲的位置寫進巡園紀錄。','鄰居願意幫忙，但材料還沒到。你們先貼上醒目的提醒，讓路過的人知道座位暫時不能用。'],
+  ['你把鬆動的情況告訴陳安，讓他聯絡維修人員。長椅暫時圍著繩子，仍有居民在旁邊停下打招呼。']
+ ],
+ 'bench-after':[
+  ['你在樹蔭下擺好幾張椅子和水壺，兩位原本陌生的居民聊起散步路線。陳安約好每週巡看長椅，也邀大家下次再來坐坐。','風忽然變大，小聚只來了幾個人。你們收好水壺與椅子，陳安決定改天再邀請，長椅也會繼續巡看。'],
+  ['你和陳安邀請周奶奶來公園走走。她帶來舊照片，與年輕居民坐在樹蔭下說起以前的公園，大家約好下週再見。','你們寫好邀請，卻沒能在天黑前送到。陳安把紙條留在值日簿裡，說明天會親自去問候。'],
+  ['你把小聚交給居民自己安排。有人在值日簿留下一句「明天也來散步」，陳安把工具箱收好，仍照例巡看長椅。']
+ ]
+};
+function parkFollowupDescription(parent){
+ const first=parent?.kind===false?'上次你讓陳安聯絡維修人員，長椅暫時圍著提醒繩。':parent?.success?'上次長椅已經固定好，居民開始願意在旁邊停留。':'上次發現木板仍有裂痕，陳安繼續尋找安全的修法。';
+ return `${first}\n${STORY_ROOTS.bench.followup.description}`;
+}
 function schoolFollowupDescription(parent){
  const first=parent?.kind===false?'上次你先留給子寧一點空間，她自己把考卷收進資料夾，仍在想何時打開。':parent?.success?'上次子寧把錯題當成線索，願意再試著寫下一步。':'上次子寧仍沒能看完考卷，但已圈出一題想再試一次。';
  return `${first}\n${STORY_ROOTS.exam.followup.description}`;
@@ -58,7 +74,7 @@ function shopFollowupDescription(parent){
 }
 function ensureStory(state){state.storyFlags??={};state.npcMemory??={};state.storyOffer??={};state.coffeeServed??=0;state.choiceSeen??=[];for(const legacy of state.choiceSeen){const match=String(legacy).match(/^(\d+)-([a-z]+)$/),root=match&&STORY_ROOTS[match[2]];if(root&&!state.storyFlags[match[2]]){const day=Number(match[1]),id=match[2],old=state.events?.find(e=>e.day===day&&e.title===root.title),choice=old?.choice||'先前的選擇',kind=!!old?.choice&&old.choice!==root.choices[2][0];state.storyFlags[id]={day,choice,success:!!old?.success,kind,owner:root.owner};state.npcMemory[root.owner]??=[];state.npcMemory[root.owner].push({eventId:id,title:root.title,day,choice,success:!!old?.success,kind})}}return state}
 function storyDefinitions(){const all={};for(const [id,root] of Object.entries(STORY_ROOTS)){all[id]={...root,id};all[`${id}-after`]={id:`${id}-after`,title:root.followup.title,scene:root.scene,owner:root.owner,description:root.followup.description,choices:root.followup.choices,requires:id,after:true}}LUMINA_EVENTS.forEach(([title,scene,action],i)=>{if(title==='剩食分享')return;const id=`life-${i}`;all[id]={id,title,scene,owner:STORY_OWNER[scene],description:`${title}。有人正在嘗試「${action}」。你會怎麼回應？`,choices:[[`主動${action}`,['做好事','給人方便'],6],[`先詢問對方需要什麼，再協助${action}`,['存好心','說好話'],3],['暫時不介入',[],0]]};all[`${id}-after`]={id:`${id}-after`,title:`${title}的後續`,scene,owner:STORY_OWNER[scene],description:`上次「${title}」之後，居民有了新的想法。你會怎麼回應？`,choices:[[`陪對方把${action}的結果整理好`,['給人信心','做好事'],4],['聽聽這件事帶來的感受',['存好心','給人希望'],2],['讓事情自然發展',[],0]],requires:id,after:true}});return all}
-function storyEvent(state,id){const event=storyDefinitions()[id];if(!event||!event.requires)return event;const parent=state.storyFlags?.[event.requires];if(id==='rain-after')return {...event,description:rainFollowupDescription(parent)};if(id==='neighbors-after')return {...event,description:shopFollowupDescription(parent)};if(id==='exam-after')return {...event,description:schoolFollowupDescription(parent)};if(parent?.success)return event;const alternate={bread:'雨柔仍在尋找適合的分享方式；鄰居提議先試辦一張小餐桌。',bench:'長椅還不能安全使用，陳安希望和居民一起想下一步。'};const description=alternate[event.requires]||`上次「${storyDefinitions()[event.requires]?.title||'事件'}」還有未解決的部分。居民想再試一次，你會怎麼做？`;return {...event,description:parent?.kind===false?`上次你讓居民自行處理。${description}`:description}}
+function storyEvent(state,id){const event=storyDefinitions()[id];if(!event||!event.requires)return event;const parent=state.storyFlags?.[event.requires];if(id==='rain-after')return {...event,description:rainFollowupDescription(parent)};if(id==='neighbors-after')return {...event,description:shopFollowupDescription(parent)};if(id==='exam-after')return {...event,description:schoolFollowupDescription(parent)};if(id==='bench-after')return {...event,description:parkFollowupDescription(parent)};if(parent?.success)return event;const alternate={bread:'雨柔仍在尋找適合的分享方式；鄰居提議先試辦一張小餐桌。',bench:'長椅還不能安全使用，陳安希望和居民一起想下一步。'};const description=alternate[event.requires]||`上次「${storyDefinitions()[event.requires]?.title||'事件'}」還有未解決的部分。居民想再試一次，你會怎麼做？`;return {...event,description:parent?.kind===false?`上次你讓居民自行處理。${description}`:description}}
 function eventAvailable(state,event){const flag=state.storyFlags[event.id];if(flag)return false;if(event.requires){const parent=state.storyFlags[event.requires];return !!parent&&state.day>parent.day}return true}
 function storyChoiceToday(state,scene){return (state.events||[]).some(e=>e.day===state.day&&e.scene===scene&&e.choice&&!e.npcAction)}
 function storyOffer(state,scene,presentIds=null){ensureStory(state);if(storyChoiceToday(state,scene))return null;const present=id=>!presentIds||presentIds.includes(id),all=storyDefinitions(),key=`${state.day}-${scene}`,old=all[state.storyOffer[key]];if(old&&eventAvailable(state,old)&&present(old.owner))return old;const candidates=Object.values(all).filter(e=>e.scene===scene&&eventAvailable(state,e)&&present(e.owner)),followups=candidates.filter(e=>e.after);let chosen=followups[0]||candidates.find(e=>STORY_ROOTS[e.id]);if(!chosen){const regular=candidates.filter(e=>!e.after);if(regular.length)chosen=regular[Math.floor(storyDice()*regular.length)]}state.storyOffer[key]=chosen?.id||null;return chosen||null}
@@ -84,12 +100,14 @@ function resolveStoryChoice(state,eventId,choiceIndex,roll=storyDice(),propagati
   }
  }
  delete state.storyOffer[`${state.day}-${event.scene}`];
- const authored=(RAIN_OUTCOMES[eventId]||SHOP_OUTCOMES[eventId]||SCHOOL_OUTCOMES[eventId])?.[choiceIndex]?.[kind?(success?0:1):0];
+ const authored=(RAIN_OUTCOMES[eventId]||SHOP_OUTCOMES[eventId]||SCHOOL_OUTCOMES[eventId]||PARK_OUTCOMES[eventId])?.[choiceIndex]?.[kind?(success?0:1):0];
  const text=authored?`你選擇「${label}」。\n${authored}`:!kind?`你選擇「${label}」。${event.title}沒有停在這一刻；居民會依自己的方式繼續生活。`:success?`你選擇「${label}」。事情有了進展，${event.owner==='hao'?'許浩':event.owner==='yu'?'雨柔':'居民'}記住了這份幫助。`:`你選擇「${label}」。結果沒有立刻如願，但對方記得你願意伸出手。`;
  return {event,title:event.title,text,success,principles,propagated:state.events.at(-1)?.parent===recordId};
 }
 function npcStoryLine(state,id,base){
  ensureStory(state);const last=state.npcMemory[id]?.at(-1);if(!last)return base;
+ if(id==='an'&&last.eventId==='bench')return last.success?'長椅已經固定好，今天有人坐在樹蔭下歇腳。謝謝你幫我把安全放在第一位。':last.kind?'木板還有裂痕，但提醒牌已經掛好。我會等材料來，再請大家幫忙。':'維修人員還沒到，我每天都來檢查提醒繩。';
+ if(id==='an'&&last.eventId==='bench-after')return last.success?'長椅旁的小聚真好。周奶奶還說下週要帶舊照片來，我也會記得巡看螺絲。':last.kind?'小聚還沒辦成，但邀請已經寫在值日簿裡。我們慢慢來。':'有人自己留下了明天散步的約定。我會照常照看長椅，讓大家安心。';
  if(id==='hao'&&last.eventId==='rain')return last.success?'「雨天借傘」那天的雨很大。謝謝你陪我走過那段路。我把那封信帶回去了，還想再想想要怎麼寫。':last.kind?'「雨天借傘」那天沒能把事情說完，但你停下來陪我，我一直記得。那封信還在我口袋裡。':'「雨天借傘」那天我自己走回去了。那封信還沒寄，我正在想該說些什麼。';
  if(id==='hao'&&last.eventId==='rain-after')return last.success?'信已經寄出去了。郵筒關上的聲音很輕，我心裡卻鬆了一口氣。':last.kind?'信還在我這裡。謝謝你陪我走到這一步，我會再試一次。':'那封信還在我口袋裡。等我準備好了，會自己去寄。';
  if(id==='mei'&&last.eventId==='neighbors')return last.success?'昨天那袋米的事，謝謝你陪我聽完每個人的話。我把需求記下來了，想讓大家以後更容易開口。':last.kind?'昨天的爭執還沒完全解開，但你願意停下來，我想再找他們談談。':'昨天我一個人把場面安頓下來了。後來我想，也許店裡需要一塊能讓大家留言的板子。';
@@ -98,5 +116,5 @@ function npcStoryLine(state,id,base){
  if(id==='ning'&&last.eventId==='exam-after')return last.success?'我把解法寫成提示卡，放進共用筆記了。也許下一個害怕的人會用得上。':last.kind?'我把第一步留在筆記裡了，下一題還想再慢慢試。':'我把練習簿帶回家了。等想好了，會把其中一張卡片留給同學。';
  return `我記得第 ${last.day} 天的「${last.title}」。你選擇了「${last.choice}」。${last.kind?'謝謝你願意陪我面對。':'那件事後，我也一直在想自己的下一步。'}`;
 }
-function npcRememberedReply(state,id,input,fallback){ensureStory(state);const last=state.npcMemory[id]?.at(-1);if(!last)return fallback;if(/上次|之後|還好|記得|接下來/.test(input)){if((id==='hao'&&['rain','rain-after'].includes(last.eventId))||(id==='mei'&&['neighbors','neighbors-after'].includes(last.eventId))||(id==='ning'&&['exam','exam-after'].includes(last.eventId)))return `我還記得「${last.title}」。${npcStoryLine(state,id,fallback)}`;return `我還記得「${last.title}」。${last.success?'事情有了些進展':'結果還不確定'}，但你當時選擇「${last.choice}」，讓我有了新的想法。`}return fallback}
+function npcRememberedReply(state,id,input,fallback){ensureStory(state);const last=state.npcMemory[id]?.at(-1);if(!last)return fallback;if(/上次|之後|還好|記得|接下來/.test(input)){if((id==='hao'&&['rain','rain-after'].includes(last.eventId))||(id==='mei'&&['neighbors','neighbors-after'].includes(last.eventId))||(id==='ning'&&['exam','exam-after'].includes(last.eventId))||(id==='an'&&['bench','bench-after'].includes(last.eventId)))return `我還記得「${last.title}」。${npcStoryLine(state,id,fallback)}`;return `我還記得「${last.title}」。${last.success?'事情有了些進展':'結果還不確定'}，但你當時選擇「${last.choice}」，讓我有了新的想法。`}return fallback}
 window.LUMINA_STORY={ensureStory,storyDefinitions,storyEvent,storyChoiceToday,storyOffer,resolveStoryChoice,npcStoryLine,npcRememberedReply};

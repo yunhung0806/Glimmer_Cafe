@@ -364,6 +364,70 @@ test('grocery self service remains coherent while Mei visits the cafe',()=>{
   assert.equal(vm.runInContext('state.shopCareDays.includes(3)',context),true);
 });
 
+test('school lesson, practice card, and save reflect one daily choice',()=>{
+  const storage=new Map(),{context,ids,elements}=boot({storage});
+  vm.runInContext("enter('school')",context);
+  assert.equal(ids.get('schoolHud').hidden,false);
+  assert.equal(ids.get('sceneName').textContent,'小鎮小學');
+  assert.equal(ids.get('schoolTopic').textContent,'讀懂題目');
+  assert.equal(ids.get('schoolAttendance').textContent,'子寧去了咖啡館');
+  vm.runInContext("interact(objects().find(o=>o.id==='school-board'))",context);
+  assert.match(ids.get('speech').textContent,/先圈出題目/);
+  assert.equal(vm.runInContext('state.time',context),9);
+  vm.runInContext("close();interact(objects().find(o=>o.id==='school-desk'))",context);
+  const first=elements.filter(e=>e.id==='schoolChoices').at(-1);
+  assert.match(first.children[0].textContent,/留一張練習卡/);
+  first.children[0].onclick();
+  assert.equal(vm.runInContext('state.energy',context),92);
+  assert.equal(vm.runInContext('state.time',context),10);
+  assert.equal(vm.runInContext('state.kindness',context),1);
+  assert.equal(vm.runInContext('state.schoolReviewDays.includes(1)',context),true);
+  assert.equal(ids.get('schoolWorkStatus').textContent,'已陪練');
+  assert.equal(ids.get('schoolCardCount').textContent,'1 張');
+  vm.runInContext("close();openSchoolDesk()",context);
+  const again=elements.filter(e=>e.id==='schoolChoices').at(-1);
+  assert.equal(again.children[0].disabled,true);
+  assert.equal(again.children[1].disabled,true);
+  assert.equal(vm.runInContext("chooseSchoolWork('class')",context),false);
+  const loaded=boot({storage});
+  assert.equal(loaded.ids.get('schoolWorkStatus').textContent,'已陪練');
+  assert.equal(vm.runInContext('state.schoolReviewDays.includes(1)',loaded.context),true);
+});
+
+test('school class notes have a distinct result and need enough energy',()=>{
+  const {context,ids,elements}=boot();
+  vm.runInContext("state.day=2;enter('school');state.energy=7;openSchoolDesk()",context);
+  assert.equal(ids.get('schoolAttendance').textContent,'子寧在教室');
+  assert.equal(elements.filter(e=>e.id==='schoolChoices').at(-1).children[1].disabled,true);
+  assert.equal(vm.runInContext("chooseSchoolWork('class')",context),false);
+  assert.equal(vm.runInContext('state.time',context),9);
+  vm.runInContext("close();state.energy=8;openSchoolDesk()",context);
+  elements.filter(e=>e.id==='schoolChoices').at(-1).children[1].onclick();
+  assert.equal(vm.runInContext('state.energy',context),0);
+  assert.equal(vm.runInContext('state.schoolClassDays.includes(2)',context),true);
+  assert.equal(vm.runInContext("state.principles.includes('給人方便')",context),true);
+  assert.equal(vm.runInContext("state.principles.includes('給人信心')",context),false);
+  vm.runInContext("close();interact(objects().find(o=>o.id==='school-notes'))",context);
+  assert.match(ids.get('speech').textContent,/1 張練習卡/);
+});
+
+test('Ning story changes the old exam and shared notes after the second chapter',()=>{
+  const {context,ids,elements}=boot();
+  vm.runInContext("state.day=2;enter('school');globalThis.LUMINA_RANDOM=()=>.1;openChoiceEvent('exam')",context);
+  assert.equal(ids.get('dialog').classList.contains('school-story'),true);
+  assert.match(ids.get('speakerRole').textContent,/子寧的故事 · 第一幕/);
+  elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
+  assert.match(ids.get('speech').textContent,/錯題分成/);
+  vm.runInContext("close();openPerson('ning')",context);
+  assert.match(ids.get('speech').textContent,/先改一題/);
+  vm.runInContext("close();nextDay();enter('school');openChoiceEvent('exam-after')",context);
+  assert.match(ids.get('speech').textContent,/錯題當成線索/);
+  elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
+  assert.match(ids.get('speech').textContent,/下一位害怕的人/);
+  vm.runInContext("close();interact(objects().find(o=>o.id==='school-notes'))",context);
+  assert.match(ids.get('speech').textContent,/陪下一個人慢慢找答案/);
+});
+
 
 test('B toggles the backpack during play without interrupting dialogue or typing',()=>{
   const {context,ids,pressKey}=boot();

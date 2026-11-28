@@ -111,6 +111,25 @@ test('Ning exam and answer have authored success, setback, and personal paths',(
   assert.match(story.resolveStoryChoice(personal,'exam-after',2,.1,.1).text,/準備好了/);
   assert.equal(personal.kindness,0);
 });
+test('park bench follow-up respects repair, delay, and An choosing maintenance',()=>{
+  const repaired=fresh();repaired.scene='park';
+  assert.match(story.resolveStoryChoice(repaired,'bench',0,.1,.9).text,/換好鬆動的木板/);
+  repaired.day=2;
+  assert.match(story.storyEvent(repaired,'bench-after').description,/長椅已經固定好/);
+  assert.match(story.resolveStoryChoice(repaired,'bench-after',0,.1,.9).text,/每週巡看長椅/);
+  assert.match(story.npcRememberedReply(repaired,'an','上次之後呢？','一般回覆'),/小聚真好/);
+  const delayed=fresh();delayed.scene='park';
+  assert.match(story.resolveStoryChoice(delayed,'bench',0,.9,.9).text,/木板內側還有裂痕/);
+  delayed.day=2;
+  assert.match(story.storyEvent(delayed,'bench-after').description,/仍有裂痕/);
+  assert.match(story.resolveStoryChoice(delayed,'bench-after',1,.9,.9).text,/沒能在天黑前送到/);
+  const waiting=fresh();waiting.scene='park';
+  story.resolveStoryChoice(waiting,'bench',2,.1,.1);
+  waiting.day=2;
+  assert.match(story.storyEvent(waiting,'bench-after').description,/維修人員/);
+  assert.match(story.resolveStoryChoice(waiting,'bench-after',2,.1,.1).text,/值日簿留下一句/);
+  assert.equal(waiting.kindness,0);
+});
 test('an event is only offered when its owner is present',()=>{
   const state=fresh();state.scene='school';
   assert.equal(story.storyOffer(state,'school',[]),null);

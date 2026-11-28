@@ -428,6 +428,79 @@ test('Ning story changes the old exam and shared notes after the second chapter'
   assert.match(ids.get('speech').textContent,/陪下一個人慢慢找答案/);
 });
 
+test('park care is a saved daily choice with distinct path and garden outcomes',()=>{
+  const storage=new Map(),{context,ids,elements}=boot({storage});
+  vm.runInContext("enter('park')",context);
+  assert.equal(ids.get('parkHud').hidden,false);
+  assert.equal(ids.get('parkTask').textContent,'清晨的落葉');
+  vm.runInContext("interact(objects().find(o=>o.id==='bench'))",context);
+  assert.match(ids.get('speech').textContent,/暫時請勿坐/);
+  assert.equal(vm.runInContext('state.time',context),9);
+  vm.runInContext("close();interact(objects().find(o=>o.id==='park-work'))",context);
+  const first=elements.filter(e=>e.id==='parkChoices').at(-1);
+  assert.match(first.children[0].textContent,/清理步道/);
+  first.children[0].onclick();
+  assert.equal(vm.runInContext('state.energy',context),92);
+  assert.equal(vm.runInContext('state.time',context),10);
+  assert.equal(vm.runInContext('state.kindness',context),1);
+  assert.equal(vm.runInContext('state.parkPathDays.includes(1)',context),true);
+  assert.equal(vm.runInContext('state.links.at(-1).to',context),'an');
+  assert.equal(ids.get('parkWorkStatus').textContent,'步道已整理');
+  vm.runInContext("close();openParkWork()",context);
+  const again=elements.filter(e=>e.id==='parkChoices').at(-1);
+  assert.equal(again.children[0].disabled,true);
+  assert.equal(again.children[1].disabled,true);
+  assert.equal(vm.runInContext("chooseParkWork('garden')",context),false);
+  const loaded=boot({storage});
+  assert.equal(vm.runInContext('state.parkPathDays.includes(1)',loaded.context),true);
+  assert.equal(loaded.ids.get('parkWorkStatus').textContent,'步道已整理');
+});
+
+test('park garden can be tended while An visits the cafe and respects energy',()=>{
+  const {context,ids,elements}=boot();
+  vm.runInContext("state.day=2;enter('park');state.energy=7;openParkWork()",context);
+  assert.equal(ids.get('parkAttendance').textContent,'陳安去了咖啡館');
+  assert.equal(vm.runInContext("objects().some(o=>o.id==='an')",context),false);
+  assert.equal(elements.filter(e=>e.id==='parkChoices').at(-1).children[1].disabled,true);
+  assert.equal(vm.runInContext("chooseParkWork('garden')",context),false);
+  vm.runInContext("close();state.energy=8;openParkWork()",context);
+  elements.filter(e=>e.id==='parkChoices').at(-1).children[1].onclick();
+  assert.match(ids.get('speech').textContent,/值日單/);
+  assert.equal(vm.runInContext('state.energy',context),0);
+  assert.equal(vm.runInContext('state.parkGardenDays.includes(2)',context),true);
+  assert.equal(vm.runInContext("state.principles.includes('給人歡喜')",context),true);
+  assert.equal(ids.get('parkCareCount').textContent,'1 天');
+  vm.runInContext("close();interact(objects().find(o=>o.id==='park-garden'))",context);
+  assert.match(ids.get('speech').textContent,/花圃旁留著你今天用過的小水壺/);
+});
+
+test('park bench chapters update scene reading and Chen An dialogue',()=>{
+  const {context,ids,elements}=boot();
+  vm.runInContext("state.day=3;enter('park');globalThis.LUMINA_RANDOM=()=>.1;openChoiceEvent('bench')",context);
+  assert.equal(ids.get('dialog').classList.contains('park-story'),true);
+  assert.match(ids.get('speakerRole').textContent,/陳安的故事 · 第一幕/);
+  elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
+  assert.match(ids.get('speech').textContent,/重新固定|換好鬆動的木板/);
+  vm.runInContext("close();interact(objects().find(o=>o.id==='bench'))",context);
+  assert.match(ids.get('speech').textContent,/重新固定/);
+  vm.runInContext("close();nextDay();enter('park');openChoiceEvent('bench-after')",context);
+  assert.match(ids.get('speech').textContent,/長椅已經固定好/);
+  elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
+  vm.runInContext("close();interact(objects().find(o=>o.id==='park-notice'))",context);
+  assert.match(ids.get('speech').textContent,/小聚已經約好/);
+  vm.runInContext("close();openPerson('an')",context);
+  assert.match(ids.get('speech').textContent,/小聚真好/);
+});
+
+test('a successful park gathering does not imply an unsafe bench was repaired',()=>{
+  const {context,ids}=boot();
+  vm.runInContext("state.storyFlags.bench={day:1,success:false,kind:true};state.storyFlags['bench-after']={day:2,success:true,kind:true};enter('park')",context);
+  vm.runInContext("interact(objects().find(o=>o.id==='bench'))",context);
+  assert.match(ids.get('speech').textContent,/長椅仍圍著提醒繩/);
+  vm.runInContext("close();interact(objects().find(o=>o.id==='park-notice'))",context);
+  assert.match(ids.get('speech').textContent,/暫停使用/);
+});
+
 
 test('B toggles the backpack during play without interrupting dialogue or typing',()=>{
   const {context,ids,pressKey}=boot();

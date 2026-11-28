@@ -91,6 +91,14 @@
             <div class="school-hud-stats"><span>練習桌 <b id="schoolWorkStatus"></b></span><span>練習卡 <b id="schoolCardCount"></b></span></div>
             <p id="schoolStory" class="school-hud-story"></p>
           </section>
+          <section id="parkHud" class="park-hud" aria-label="風鈴公園今日資訊" hidden>
+            <div class="park-hud-top"><span class="park-hud-brand">風鈴公園</span><span id="parkAttendance" class="park-hud-open"></span></div>
+            <p class="park-hud-kicker">今日巡園 <span id="parkDay"></span></p>
+            <strong id="parkTask"></strong>
+            <p id="parkPrompt" class="park-hud-note"></p>
+            <div class="park-hud-stats"><span>值日 <b id="parkWorkStatus"></b></span><span>本週照護 <b id="parkCareCount"></b></span></div>
+            <p id="parkStory" class="park-hud-story"></p>
+          </section>
           <div id="dialog" class="hidden" role="dialog" aria-modal="true" aria-labelledby="speaker" aria-describedby="speech">
             <div class="portrait"><div id="portraitArt"></div></div>
             <div class="dialogBody">
@@ -127,7 +135,7 @@
         <div><dt>探索小鎮</dt><dd>使用 WASD 或方向鍵移動。走近地標、人物或事件後按 E 互動。</dd></div>
         <div><dt>查看地圖</dt><dd>左上角小地圖顯示附近街區。點小地圖或按 M 開關小鎮全地圖。</dd></div>
         <div><dt>室內互動</dt><dd>點擊場景中的頭像或標記，也可以按標記上的數字。對話時可選擇回應或輸入文字，按 Esc 關閉。</dd></div>
-        <div><dt>經營與進度</dt><dd>在咖啡館用咖啡機營業、補充原料；雜貨店可買點心或準備互助包；學校每天可在練習桌留下一張練習卡。按 B 開關背包，查看金錢和物資。點小地圖下方的任務提示可展開進度。用「結束今天」推進七天故事。</dd></div>
+        <div><dt>經營與進度</dt><dd>在咖啡館用咖啡機營業、補充原料；雜貨店可買點心或準備互助包；學校每天可在練習桌留下一張練習卡；公園每天可在志工工具箱選擇清理步道或照料花圃。按 B 開關背包，查看金錢和物資。點小地圖下方的任務提示可展開進度。用「結束今天」推進七天故事。</dd></div>
       </dl>
     </dialog>
 

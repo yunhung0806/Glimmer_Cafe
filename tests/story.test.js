@@ -90,6 +90,27 @@ test('grocery story remembers when the player leaves the dispute to Mei',()=>{
   assert.match(board.text,/找到願意寫第一張便條的人/);
   assert.equal(state.storyFlags['neighbors-after'].success,false);
 });
+test('Ning exam and answer have authored success, setback, and personal paths',()=>{
+  const state=fresh();state.scene='school';
+  const exam=story.resolveStoryChoice(state,'exam',0,.1,.9);
+  assert.match(exam.text,/紅字也能告訴我下一步/);
+  assert.match(story.npcStoryLine(state,'ning','原本台詞'),/先改一題/);
+  state.day=2;
+  assert.match(story.storyEvent(state,'exam-after').description,/錯題當成線索/);
+  const answer=story.resolveStoryChoice(state,'exam-after',0,.1,.9);
+  assert.match(answer.text,/下一位害怕的人/);
+  assert.match(story.npcRememberedReply(state,'ning','上次之後呢？','原本回覆'),/共用筆記/);
+  const setback=fresh();setback.scene='school';
+  assert.match(story.resolveStoryChoice(setback,'exam',1,.9,.9).text,/怕同學的眼光/);
+  setback.day=2;
+  assert.match(story.storyEvent(setback,'exam-after').description,/沒能看完考卷/);
+  const personal=fresh();personal.scene='school';
+  story.resolveStoryChoice(personal,'exam',2,.1,.1);
+  personal.day=2;
+  assert.match(story.storyEvent(personal,'exam-after').description,/留給子寧一點空間/);
+  assert.match(story.resolveStoryChoice(personal,'exam-after',2,.1,.1).text,/準備好了/);
+  assert.equal(personal.kindness,0);
+});
 test('an event is only offered when its owner is present',()=>{
   const state=fresh();state.scene='school';
   assert.equal(story.storyOffer(state,'school',[]),null);

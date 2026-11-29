@@ -372,7 +372,7 @@ function ensureArc(state){
 }
 function arcFlag(state,id,day){return Object.values(ensureArc(state).arcFlags[id]||{}).sort((a,b)=>a.day-b.day)[day-1]}
 function arcCount(state,id){return Object.keys(ensureArc(state).arcFlags[id]||{}).length}
-function arcLuck(state){const origins=new Set((state.links||[]).filter(link=>link?.from==='player'&&link.to!=='player'&&link.origin).map(link=>link.origin));return Math.min(.22,origins.size*.025)}
+function arcLuck(state){const origins=new Set((state.links||[]).filter(link=>link?.from==='player'&&link.to!=='player'&&link.origin).map(link=>link.origin));return Math.max(0,Math.min(.22,origins.size*.025+(globalThis.LUMINA_CONVERSATION?.creditTotal(state)||0)*.015))}
 function arcStatus(state,id){ensureArc(state);const def=ARC_DEFINITIONS[id];if(!def)return 'none';const done=arcCount(state,id);if(state.finished||done>=7)return 'complete';if(state.arcToday[id]===state.day)return 'done-today';if(state.day<def.chapters[done].day)return 'locked';return 'ready'}
 function arcFor(state,id){
  if(arcStatus(state,id)!=='ready')return null;

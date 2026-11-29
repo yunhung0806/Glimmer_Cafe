@@ -22,7 +22,10 @@ function boot(options={}){
   const data=options.storage||new Map(),fetchImpl=options.fetch||(async path=>({json:async()=>path==='/api/config'?{mode:'離線備援'}:{mode:'離線備援',intent:'talk',emotion:'neutral',reply:'我聽見了。'}}));
   const context={document,location:{search:options.search??'?test=1',reload(){this.reloaded=(this.reloaded||0)+1}},URLSearchParams,URL:{createObjectURL:()=> 'blob:backup',revokeObjectURL(){}},Blob,setTimeout:callback=>callback(),localStorage:{getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)},fetch:fetchImpl,requestAnimationFrame(){},confirm:()=>true};
   context.window=context;vm.createContext(context);
-  for(const file of ['src/world.js','src/life-events.js','src/story.js','src/arcs.js','src/joint-stories.js','src/week.js','src/npc-actions.js','src/endings.js','src/atlas.js','src/save-tools.js','src/offline.js','src/tilemap.js','src/interiors.js','game.js'])vm.runInContext(fs.readFileSync(new URL(`../${file}`,import.meta.url),'utf8'),context,{filename:file});
+  for(const file of ['src/world.js','src/life-events.js','src/story.js','src/arcs.js','src/joint-stories.js','src/week.js','src/npc-actions.js','src/endings.js','src/atlas.js','src/save-tools.js','src/offline.js','src/conversation.js','src/tilemap.js','src/interiors.js','game.js'])vm.runInContext(fs.readFileSync(new URL(`../${file}`,import.meta.url),'utf8'),context,{filename:file});
+  if(!options.withPrelude){
+    vm.runInContext("const showTestPrelude=showDialoguePrelude;showDialoguePrelude=(...args)=>{showTestPrelude(...args);$('beginConversation').click()}",context);
+  }
   function pressKey(key,options={}){
     const event={key,target:ids.get('map'),preventDefault(){this.defaultPrevented=true},...options};
     for(const handler of keyHandlers)handler(event);
@@ -30,11 +33,15 @@ function boot(options={}){
   }
   return {context,ids,elements,pressKey};
 }
+function dialogueText(ids){
+ const flatten=node=>[node.textContent,...node.children.map(flatten)].filter(Boolean).join('\n');
+ return [ids.get('speech').textContent,flatten(ids.get('conversation'))].filter(Boolean).join('\n');
+}
 test('game boots, shows a story marker, and records an NPC memory through the scene flow',()=>{
   const {context,ids}=boot();assert.equal(ids.get('sceneName').textContent,'微光小鎮');assert.equal(ids.get('map').children[0].tagName,'CANVAS');
   vm.runInContext("enter('cafe')",context);assert.equal(ids.get('sceneName').textContent,'微光咖啡館');
   assert.equal(vm.runInContext("objects().find(o=>o.id==='scene-event').name",context),'雨天借傘');
-  vm.runInContext("openChoiceEvent('rain')",context);assert.equal(ids.get('speaker').textContent,'雨天借傘');
+  vm.runInContext("openChoiceEvent('rain')",context);assert.equal(ids.get('speaker').textContent,'許浩');
   vm.runInContext("LUMINA_STORY.resolveStoryChoice(state,'rain',0,.1,.1);render()",context);
   assert.equal(vm.runInContext("state.npcMemory.hao[0].title",context),'雨天借傘');
   assert.equal(ids.has('journal'),false);
@@ -195,10 +202,10 @@ test('Chen An can share a memory and the clue survives reload',()=>{
 test('a recipient names a propagated act in the next-day dialogue after reload',()=>{
  const storage=new Map(),{context}=boot({storage});
  vm.runInContext("enter('cafe');LUMINA_STORY.resolveStoryChoice(state,'rain',0,.1,.1);state.day=2;state.scene='bakery';save()",context);
- const resumed=boot({storage});
+ const resumed=boot({storage,withPrelude:true});
  vm.runInContext("openPerson('yu')",resumed.context);
- assert.match(resumed.ids.get('speech').textContent,/雨天借傘/);
- assert.match(resumed.ids.get('speech').textContent,/預留了一份小麵包/);
+ assert.match(dialogueText(resumed.ids),/雨天借傘/);
+ assert.match(dialogueText(resumed.ids),/預留了一份小麵包/);
 });
 
 test('main talk button disappears after the daily conversation and returns only for a new chapter',()=>{
@@ -294,9 +301,9 @@ test('six resident stories play through seven days, projects, a gathering, and a
  }
  vm.runInContext("enter('cafe');openGathering()",context);
  elements.filter(e=>e.id==='eventChoices').at(-1).children[1].onclick();
- assert.match(ids.get('speech').textContent,/匿名提示卡/);
- assert.match(ids.get('speech').textContent,/預留便條/);
- assert.match(ids.get('speech').textContent,/原畫仍收在畫簿/);
+ assert.match(dialogueText(ids),/匿名提示卡/);
+ assert.match(dialogueText(ids),/預留便條/);
+ assert.match(dialogueText(ids),/原畫仍收在畫簿/);
  assert.equal(vm.runInContext('state.finished',context),false);
  vm.runInContext('close();nextDay()',context);
  assert.equal(ids.get('conversation').children[0].children.filter(p=>p.textContent.includes('走過 7 / 7 段')).length,6);
@@ -345,12 +352,12 @@ test('all six projects are reachable, saved, and read at the gathering and endin
  }
  assert.equal(vm.runInContext('Object.keys(state.weekProjects).length',context),6);
  vm.runInContext("state.day=7;enter('cafe');openGathering()",context);
- assert.match(ids.get('speech').textContent,/6 \/ 6 項/);
+ assert.match(dialogueText(ids),/6 \/ 6 項/);
  elements.filter(element=>element.id==='eventChoices').at(-1).children[1].onclick();
- assert.match(ids.get('speech').textContent,/散步路線卡/);
- assert.match(ids.get('speech').textContent,/匿名的「我可以」清單/);
- assert.match(ids.get('speech').textContent,/空白相框/);
- assert.match(ids.get('speech').textContent,/六份準備/);
+ assert.match(dialogueText(ids),/散步路線卡/);
+ assert.match(dialogueText(ids),/匿名的「我可以」清單/);
+ assert.match(dialogueText(ids),/空白相框/);
+ assert.match(dialogueText(ids),/六份準備/);
  vm.runInContext('close();nextDay()',context);
  const loaded=boot({storage});
  assert.equal(vm.runInContext('Object.keys(state.weekProjects).length',loaded.context),6);
@@ -371,7 +378,7 @@ test('saved life event result leaves an inspectable trace in its scene',()=>{
  vm.runInContext("enter('bakery');const life=Object.values(LUMINA_STORY.storyDefinitions()).find(event=>event.title==='烤箱故障');LUMINA_STORY.resolveStoryChoice(state,life.id,0,.9,.9);save();render()",context);
  assert.ok(vm.runInContext("objects().some(object=>object.id==='scene-echo')",context));
  vm.runInContext("interact(objects().find(object=>object.id==='scene-echo'))",context);
- assert.match(ids.get('speech').textContent,/停止使用烤箱/);
+ assert.match(dialogueText(ids),/停止使用烤箱/);
  const loaded=boot({storage});
  assert.ok(vm.runInContext("objects().some(object=>object.id==='scene-echo')",loaded.context));
  assert.match(vm.runInContext('LUMINA_ENDINGS.endingImpact(state).join("\\n")',loaded.context),/停止使用烤箱/);
@@ -385,9 +392,9 @@ test('a trusted resident remembers a private concern after reload and the next d
  assert.ok(confidence);
  confidence.onclick();
  assert.equal(vm.runInContext('state.npcActionFlags["confidence-an"].day',context),1);
- const loaded=boot({storage});
+ const loaded=boot({storage,withPrelude:true});
  vm.runInContext("state.day=2;save();openPerson('an')",loaded.context);
- assert.match(loaded.ids.get('speech').textContent,/未確認的地方標在巡園圖上/);
+ assert.match(dialogueText(loaded.ids),/未確認的地方標在巡園圖上/);
  assert.equal(vm.runInContext('state.npcMemory.an.filter(record=>record.eventId==="confidence-an").length',loaded.context),1);
 });
 
@@ -422,7 +429,7 @@ test('a confidence changes the next chapter and leaves a public scene trace',()=
  assert.match(vm.runInContext("LUMINA_ARCS.arcFor(state,'an').text",context),/未確認的地方標在巡園圖上/);
  assert.ok(vm.runInContext("objects().some(object=>object.id==='scene-echo')",context));
  vm.runInContext("interact(objects().find(object=>object.id==='scene-echo'))",context);
- assert.match(ids.get('speech').textContent,/巡園圖把尚未確認安全的位置圈出來/);
+ assert.match(dialogueText(ids),/巡園圖把尚未確認安全的位置圈出來/);
  const loaded=boot({storage});
  assert.match(vm.runInContext("LUMINA_ARCS.arcFor(state,'an').text",loaded.context),/未確認的地方標在巡園圖上/);
 });
@@ -458,7 +465,7 @@ test('main dialogue resumes after Escape and reload, then records all three resp
  const storage=new Map(),first=boot({storage});
  vm.runInContext("enter('cafe');openResidentArc('hao')",first.context);
  first.elements.filter(e=>e.id==='eventChoices').at(-1).children[1].onclick();
- assert.match(first.ids.get('speech').textContent,/雲|抬頭/);
+ assert.match(dialogueText(first.ids),/雲|抬頭/);
  assert.equal(vm.runInContext('state.events.length',first.context),0);
  assert.equal(vm.runInContext('state.kindness',first.context),0);
  vm.runInContext("close();openPerson('hao')",first.context);
@@ -467,14 +474,14 @@ test('main dialogue resumes after Escape and reload, then records all three resp
  vm.runInContext("openResidentArc('hao')",loaded.context);
  assert.match(loaded.ids.get('speakerRole').textContent,/第 2 \/ 3 輪/);
  loaded.elements.filter(e=>e.id==='eventChoices').at(-1).children[1].onclick();
- assert.match(loaded.ids.get('speech').textContent,/河堤|速寫簿/);
+ assert.match(dialogueText(loaded.ids),/河堤|速寫簿/);
  const last=loaded.elements.filter(e=>e.id==='eventChoices').at(-1);
  last.children[0].onclick();last.children[0].onclick();
  assert.equal(vm.runInContext("state.arcFlags.hao[1].turns.length",loaded.context),3);
  assert.equal(vm.runInContext('state.events.filter(e=>e.arc&&e.owner).length',loaded.context),1);
  vm.runInContext("close();openResidentArc('hao')",loaded.context);
- assert.match(loaded.ids.get('speech').textContent,/杯墊/);
- assert.match(loaded.ids.get('speech').textContent,/河堤/);
+ assert.match(dialogueText(loaded.ids),/杯墊/);
+ assert.match(dialogueText(loaded.ids),/河堤/);
  assert.equal(vm.runInContext('state.arcDrafts.hao',loaded.context),undefined);
 });
 
@@ -496,7 +503,7 @@ test('Ning resumes a saved middle round and the closing choice changes her next 
  assert.equal(vm.runInContext('state.arcFlags.ning[1].turns.length',loaded.context),3);
  vm.runInContext("close();nextDay();enter('school');openResidentArc('ning')",loaded.context);
  loaded.elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
- assert.match(loaded.ids.get('speech').textContent,/分數以外的努力/);
+ assert.match(dialogueText(loaded.ids),/分數以外的努力/);
 });
 
 test('an unfinished main conversation survives a new day without skipping its chapter',()=>{
@@ -504,7 +511,7 @@ test('an unfinished main conversation survives a new day without skipping its ch
  vm.runInContext("enter('cafe');openResidentArc('hao')",context);
  elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
  vm.runInContext("close();nextDay();openResidentArc('hao')",context);
- assert.equal(ids.get('speaker').textContent,'扣在桌上的手機');
+ assert.equal(vm.runInContext('liveDialogue.view.title',context),'扣在桌上的手機');
  assert.match(ids.get('speakerRole').textContent,/第 2 \/ 3 輪/);
  elements.filter(e=>e.id==='eventChoices').at(-1).children[2].onclick();
  elements.filter(e=>e.id==='eventChoices').at(-1).children[2].onclick();
@@ -539,7 +546,7 @@ test('the park, grocery, and street residents have saved seven-day dialogue entr
  }
  assert.equal(JSON.parse(storage.get('lumina-cafe-v2')).arcFlags.gran[1].day,1);
  vm.runInContext("nextDay();state.scene='park';openPerson('an')",context);
- assert.match(ids.get('speech').textContent,/鬆動的木板/);
+ assert.match(dialogueText(ids),/長椅我還會再巡一遍/);
  assert.match(vm.runInContext("LUMINA_ARCS.arcFor(state,'an').text",context),/先安全，再談好看/);
  const loaded=boot({storage});
  assert.equal(vm.runInContext("LUMINA_ARCS.arcCount(state,'mei')",loaded.context),1);
@@ -565,7 +572,7 @@ test('the open night records missing preparations honestly and freezes its memor
  const {context,ids,elements}=boot();
  vm.runInContext("state.day=7;enter('cafe');openGathering()",context);
  elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
- assert.match(ids.get('speech').textContent,/尚未試辦/);
+ assert.match(dialogueText(ids),/尚未試辦/);
  const text=vm.runInContext('state.gathering.lines.join("\\n")',context);
  vm.runInContext("state.storyFlags['rain-after']={success:true};close();openGathering()",context);
  assert.equal(vm.runInContext('LUMINA_WEEK.gatheringLines(state).join("\\n")',context),text);
@@ -577,11 +584,11 @@ test('rain chapter shows Xu Hao, action costs, and its next chapter',()=>{
   vm.runInContext("enter('cafe');globalThis.LUMINA_RANDOM=()=>.1;openChoiceEvent('rain')",context);
   const panel=elements.find(e=>e.id==='eventChoices');
   assert.equal(ids.get('dialog').classList.contains('story-scene'),true);
-  assert.match(ids.get('speakerRole').textContent,/許浩的故事 · 第一幕/);
+  assert.match(ids.get('speakerRole').textContent,/許浩的故事 · 雨天借傘/);
   assert.match(panel.children[0].textContent,/體力 6/);
   panel.children[0].onclick();
-  assert.match(ids.get('speech').textContent,/陪他走過積水的街角/);
-  assert.match(ids.get('conversation').children[0].textContent,/隔天再來咖啡館/);
+  assert.match(dialogueText(ids),/陪他走過積水的街角/);
+  assert.match(dialogueText(ids),/隔天再來咖啡館/);
   assert.equal(vm.runInContext('state.storyFlags.rain.success',context),true);
 });
 test('rain chapter disables actions the player cannot afford',()=>{
@@ -673,10 +680,9 @@ test('suggested and typed dialogue continue in one conversation with a saved bac
 test('a suggested action gives an immediate outcome and is remembered',()=>{
   const {context,ids,elements}=boot();vm.runInContext("enter('cafe');openPerson('hao')",context);
   const suggestions=elements.find(e=>e.id==='dialogChoices');suggestions.children[1].onclick();
-  assert.match(ids.get('speech').textContent,/許浩|準時回家|下次再來/);
-  assert.equal(ids.get('talkForm').classList.contains('hidden'),false);
-  assert.equal(elements.filter(e=>e.id==='dialogChoices').at(-1).classList.contains('hidden'),false);
-  assert.equal(ids.get('dialogHelp').textContent,'可繼續聊天或追問 · Esc 暫離');
+  assert.match(dialogueText(ids),/許浩|準時回家|下次再來/);
+  assert.equal(ids.get('talkForm').classList.contains('hidden'),true);
+  assert.match(ids.get('dialogHelp').textContent,/對話已結束/);
   assert.equal(vm.runInContext('state.npcActionFlags.hao.title',context),'聽見疲憊');
   assert.equal(vm.runInContext('state.links.some(l=>l.from===\'player\'&&l.to===\'hao\')',context),true);
 });
@@ -723,19 +729,19 @@ test('free-text help shares the scripted action flags and cannot be counted twic
   const fetch=async()=>({ok:true,json:async()=>({mode:'離線備援',intent:'help',emotion:'happy',reply:'謝謝你願意幫忙。'})});
   const {context}=boot({fetch});
   vm.runInContext("enter('cafe');openPerson('hao')",context);
-  await vm.runInContext("speak('我很願意伸出援手')",context);
+  await vm.runInContext("speak('我願意聽你說工作與那封信')",context);
   assert.equal(vm.runInContext('state.kindness',context),1);
   assert.equal(vm.runInContext("state.helped.includes('hao')",context),true);
   assert.ok(vm.runInContext('!!state.npcActionFlags.hao',context));
   await vm.runInContext("speak('我會幫你處理工作上的事了')",context);
   assert.equal(vm.runInContext('state.kindness',context),1);
-  assert.doesNotMatch(vm.runInContext("state.npcTalk.hao.at(-1).reply",context),/準時回家|下次再來/);
+  assert.equal(vm.runInContext('state.npcTalk.hao.length',context),1);
 });
 test('free-text help uses the scripted action energy cost',async()=>{
   const fetch=async()=>({ok:true,json:async()=>({mode:'離線備援',intent:'help',emotion:'happy',reply:'謝謝你願意幫忙。'})});
   const {context}=boot({fetch});
   vm.runInContext("enter('cafe');openPerson('hao');state.energy=5",context);
-  await vm.runInContext("speak('我很願意伸出援手')",context);
+  await vm.runInContext("speak('我願意聽你說工作與那封信')",context);
   assert.equal(vm.runInContext('state.npcActionFlags.hao.title',context),'聽見疲憊');
   assert.equal(vm.runInContext('state.kindness',context),1);
 });
@@ -744,8 +750,8 @@ test('harm intent is not rewritten by a remembered event',async()=>{
   const {context,ids}=boot({fetch});
   vm.runInContext("state.npcMemory.hao=[{title:'雨天借傘',day:1,choice:'借出自己的傘',success:true,kind:true}];enter('cafe');openPerson('hao')",context);
   await vm.runInContext("speak('記得我要打他')",context);
-  assert.match(ids.get('speech').textContent,/保持距離/);
-  assert.doesNotMatch(ids.get('speech').textContent,/還記得「雨天借傘」/);
+  assert.match(dialogueText(ids),/保持距離|先離你遠一點/);
+  assert.doesNotMatch(dialogueText(ids),/還記得「雨天借傘」/);
 });
 test('merely opening a dialogue does not mark an NPC as familiar',async()=>{
   const {context}=boot();
@@ -799,13 +805,13 @@ test('the inventory reflects coffee sales and restocking',()=>{
   assert.equal(ids.get('bagStock').textContent,'5 份');
 });
 test('cafe board, orders, and window visit form a coherent service flow',()=>{
-  const {context,ids,elements}=boot();
+  const {context,ids,elements}=boot({withPrelude:true});
   vm.runInContext("enter('cafe')",context);
   assert.equal(ids.get('cafeHud').hidden,false);
   assert.equal(ids.get('cafeSpecial').textContent,'晨光蜂蜜拿鐵');
   assert.equal(ids.get('cafeStock').textContent,'3 份');
   vm.runInContext("interact(objects().find(o=>o.id==='window'))",context);
-  assert.match(ids.get('speech').textContent,/窗邊/);
+  assert.match(dialogueText(ids),/窗邊/);
   assert.equal(vm.runInContext('state.time',context),9);
   vm.runInContext("close();interact(objects().find(o=>o.id==='coffee'))",context);
   const choices=elements.find(e=>e.id==='cafeChoices');
@@ -817,9 +823,9 @@ test('cafe board, orders, and window visit form a coherent service flow',()=>{
   assert.equal(vm.runInContext('state.energy',context),82);
   assert.equal(ids.get('cafeServed').textContent,'1 杯');
   assert.match(ids.get('cafeSpecial').textContent,/已完成/);
-  assert.match(ids.get('speech').textContent,/蜂蜜香/);
+  assert.match(dialogueText(ids),/蜂蜜香/);
   vm.runInContext("close();openPerson('hao')",context);
-  assert.match(ids.get('speech').textContent,/今日特調/);
+  assert.match(dialogueText(ids),/今日特調/);
   vm.runInContext("close();openCafeOrder()",context);
   const secondMenu=elements.filter(e=>e.id==='cafeChoices').at(-1);
   assert.equal(secondMenu.children[0].disabled,false);
@@ -847,7 +853,7 @@ test('grocery board, daily goods, and care package keep their progress in the sa
   assert.equal(ids.get('shopHud').hidden,false);
   assert.equal(ids.get('shopFeatured').textContent,'烤地瓜');
   vm.runInContext("interact(objects().find(o=>o.id==='shelf'))",context);
-  assert.match(ids.get('speech').textContent,/鄰居的事/);
+  assert.match(dialogueText(ids),/鄰居的事/);
   assert.equal(vm.runInContext('state.time',context),9);
   vm.runInContext("close();state.energy=60;interact(objects().find(o=>o.id==='market'))",context);
   const firstMenu=elements.filter(e=>e.id==='shopChoices').at(-1);
@@ -897,9 +903,9 @@ test('grocery self service remains coherent while Mei visits the cafe',()=>{
   assert.equal(vm.runInContext("objects().some(o=>o.id==='mei')",context),false);
   assert.equal(ids.get('shopOpen').textContent,'自助選物');
   vm.runInContext("openShopShelf()",context);
-  assert.match(ids.get('speech').textContent,/投幣盒/);
+  assert.match(dialogueText(ids),/投幣盒/);
   elements.filter(e=>e.id==='shopChoices').at(-1).children[1].onclick();
-  assert.match(ids.get('speech').textContent,/照著美玲留下的清單/);
+  assert.match(dialogueText(ids),/照著美玲留下的清單/);
   assert.equal(vm.runInContext('state.shopCareDays.includes(3)',context),true);
 });
 
@@ -911,7 +917,7 @@ test('school lesson, practice card, and save reflect one daily choice',()=>{
   assert.equal(ids.get('schoolTopic').textContent,'讀懂題目');
   assert.equal(ids.get('schoolAttendance').textContent,'子寧去了咖啡館');
   vm.runInContext("interact(objects().find(o=>o.id==='school-board'))",context);
-  assert.match(ids.get('speech').textContent,/先圈出題目/);
+  assert.match(dialogueText(ids),/先圈出題目/);
   assert.equal(vm.runInContext('state.time',context),9);
   vm.runInContext("close();interact(objects().find(o=>o.id==='school-desk'))",context);
   const first=elements.filter(e=>e.id==='schoolChoices').at(-1);
@@ -947,24 +953,27 @@ test('school class notes have a distinct result and need enough energy',()=>{
   assert.equal(vm.runInContext("state.principles.includes('給人方便')",context),true);
   assert.equal(vm.runInContext("state.principles.includes('給人信心')",context),false);
   vm.runInContext("close();interact(objects().find(o=>o.id==='school-notes'))",context);
-  assert.match(ids.get('speech').textContent,/1 張練習卡/);
+  assert.match(dialogueText(ids),/1 張練習卡/);
 });
 
 test('Ning story changes the old exam and shared notes after the second chapter',()=>{
-  const {context,ids,elements}=boot();
+  const {context,ids,elements}=boot({withPrelude:true});
   vm.runInContext("state.day=2;enter('school');globalThis.LUMINA_RANDOM=()=>.1;openChoiceEvent('exam')",context);
+  ids.get('beginConversation').click();
   assert.equal(ids.get('dialog').classList.contains('school-story'),true);
-  assert.match(ids.get('speakerRole').textContent,/子寧的故事 · 第一幕/);
+  assert.match(ids.get('speakerRole').textContent,/方子寧的故事 · 考卷上的紅字/);
   elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
-  assert.match(ids.get('speech').textContent,/錯題分成/);
+  assert.match(dialogueText(ids),/錯題分成/);
   vm.runInContext("close();openPerson('ning')",context);
-  assert.match(ids.get('speech').textContent,/先改一題/);
+  ids.get('beginConversation').click();
+  assert.match(dialogueText(ids),/先改一題/);
   vm.runInContext("close();nextDay();enter('school');openChoiceEvent('exam-after')",context);
-  assert.match(ids.get('speech').textContent,/錯題當成線索/);
+  assert.match(dialogueText(ids),/錯題當成線索/);
+  ids.get('beginConversation').click();
   elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
-  assert.match(ids.get('speech').textContent,/下一位害怕的人/);
+  assert.match(dialogueText(ids),/下一位害怕的人/);
   vm.runInContext("close();interact(objects().find(o=>o.id==='school-notes'))",context);
-  assert.match(ids.get('speech').textContent,/陪下一個人慢慢找答案/);
+  assert.match(dialogueText(ids),/陪下一個人慢慢找答案/);
 });
 
 test('park care is a saved daily choice with distinct path and garden outcomes',()=>{
@@ -973,7 +982,7 @@ test('park care is a saved daily choice with distinct path and garden outcomes',
   assert.equal(ids.get('parkHud').hidden,false);
   assert.equal(ids.get('parkTask').textContent,'清晨的落葉');
   vm.runInContext("interact(objects().find(o=>o.id==='bench'))",context);
-  assert.match(ids.get('speech').textContent,/暫時請勿坐/);
+  assert.match(dialogueText(ids),/暫時請勿坐/);
   assert.equal(vm.runInContext('state.time',context),9);
   vm.runInContext("close();interact(objects().find(o=>o.id==='park-work'))",context);
   const first=elements.filter(e=>e.id==='parkChoices').at(-1);
@@ -1004,40 +1013,43 @@ test('park garden can be tended while An visits the cafe and respects energy',()
   assert.equal(vm.runInContext("chooseParkWork('garden')",context),false);
   vm.runInContext("close();state.energy=8;openParkWork()",context);
   elements.filter(e=>e.id==='parkChoices').at(-1).children[1].onclick();
-  assert.match(ids.get('speech').textContent,/值日單/);
+  assert.match(dialogueText(ids),/值日單/);
   assert.equal(vm.runInContext('state.energy',context),0);
   assert.equal(vm.runInContext('state.parkGardenDays.includes(2)',context),true);
   assert.equal(vm.runInContext("state.principles.includes('給人歡喜')",context),true);
   assert.equal(ids.get('parkCareCount').textContent,'1 天');
   vm.runInContext("close();interact(objects().find(o=>o.id==='park-garden'))",context);
-  assert.match(ids.get('speech').textContent,/花圃旁留著你今天用過的小水壺/);
+  assert.match(dialogueText(ids),/花圃旁留著你今天用過的小水壺/);
 });
 
 test('park bench chapters update scene reading and Chen An dialogue',()=>{
-  const {context,ids,elements}=boot();
+  const {context,ids,elements}=boot({withPrelude:true});
   vm.runInContext("state.day=3;enter('park');globalThis.LUMINA_RANDOM=()=>.1;openChoiceEvent('bench')",context);
+  ids.get('beginConversation').click();
   assert.equal(ids.get('dialog').classList.contains('park-story'),true);
-  assert.match(ids.get('speakerRole').textContent,/陳安的故事 · 第一幕/);
+  assert.match(ids.get('speakerRole').textContent,/陳安的故事 · 不能坐的長椅/);
   elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
-  assert.match(ids.get('speech').textContent,/重新固定|換好鬆動的木板/);
+  assert.match(dialogueText(ids),/重新固定|換好鬆動的木板/);
   vm.runInContext("close();interact(objects().find(o=>o.id==='bench'))",context);
-  assert.match(ids.get('speech').textContent,/重新固定/);
+  assert.match(dialogueText(ids),/重新固定/);
   vm.runInContext("close();nextDay();enter('park');openChoiceEvent('bench-after')",context);
-  assert.match(ids.get('speech').textContent,/長椅已經固定好/);
+  assert.match(dialogueText(ids),/長椅已經固定好/);
+  ids.get('beginConversation').click();
   elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
   vm.runInContext("close();interact(objects().find(o=>o.id==='park-notice'))",context);
-  assert.match(ids.get('speech').textContent,/小聚已經約好/);
+  assert.match(dialogueText(ids),/小聚已經約好/);
   vm.runInContext("close();openPerson('an')",context);
-  assert.match(ids.get('speech').textContent,/小聚真好/);
+  ids.get('beginConversation').click();
+  assert.match(dialogueText(ids),/小聚真好/);
 });
 
 test('a successful park gathering does not imply an unsafe bench was repaired',()=>{
   const {context,ids}=boot();
   vm.runInContext("state.storyFlags.bench={day:1,success:false,kind:true};state.storyFlags['bench-after']={day:2,success:true,kind:true};enter('park')",context);
   vm.runInContext("interact(objects().find(o=>o.id==='bench'))",context);
-  assert.match(ids.get('speech').textContent,/長椅仍圍著提醒繩/);
+  assert.match(dialogueText(ids),/長椅仍圍著提醒繩/);
   vm.runInContext("close();interact(objects().find(o=>o.id==='park-notice'))",context);
-  assert.match(ids.get('speech').textContent,/暫停使用/);
+  assert.match(dialogueText(ids),/暫停使用/);
 });
 
 
@@ -1101,18 +1113,79 @@ test('the café window reveals each day in the world and the menu has no separat
  assert.equal(titles.size,7);
 });
 
-test('a café conversation leaves the rain story available and the letter can be asked about in person',()=>{
+test('a café conversation leaves the rain story available and the letter can be asked about in person',async()=>{
  const {context,ids,elements}=boot();
  vm.runInContext("enter('cafe');LUMINA_ARCS.resolveArcChoice(state,'hao',0,0,1)",context);
  const visit=()=>vm.runInContext("interact(objects().find(o=>o.id==='scene-event'))",context);
  visit();
- assert.equal(ids.get('speaker').textContent,'雨天借傘');
+ assert.equal(ids.get('speaker').textContent,'許浩');
  elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
  vm.runInContext('close();nextDay()',context);
  visit();
- assert.equal(ids.get('speaker').textContent,'雨後的回信');
+ assert.equal(ids.get('speaker').textContent,'許浩');
  elements.filter(e=>e.id==='eventChoices').at(-1).children[2].onclick();
  vm.runInContext("close();interact(objects().find(o=>o.id==='hao'))",context);
- elements.filter(e=>e.id==='dialogChoices').at(-1).children.find(b=>b.textContent==='那封信後來怎麼了？').onclick();
- assert.match(ids.get('speech').textContent,/還在我口袋/);
+ await elements.filter(e=>e.id==='dialogChoices').at(-1).children.find(b=>b.textContent==='那封信後來怎麼了？').onclick();
+ assert.match(dialogueText(ids),/還在我口袋/);
+});
+
+test('all six completed resident stories put the recorded choice in the recap and use a natural greeting',()=>{
+ for(const id of ['hao','ning','yu','an','mei','gran']){
+  const {context,ids}=boot({withPrelude:true});
+  context.person=id;
+  vm.runInContext("state.day=2;enter(residentSchedule(2)[person]);LUMINA_ARCS.resolveArcChoice(state,person,0,.1,.9);interact(objects().find(o=>o.id===person))",context);
+  const completed=vm.runInContext('LUMINA_ARCS.arcLatest(state,person,state.day+1)',context);
+  assert.equal(ids.get('speakerRole').textContent,'前情提要');
+  assert.equal(ids.get('speaker').textContent,completed.title);
+  assert.ok(ids.get('speech').textContent.includes(completed.choice));
+  assert.equal(ids.get('conversation').children.length,0);
+  ids.get('beginConversation').click();
+  const conversation=dialogueText(ids);
+  assert.doesNotMatch(conversation,/你選擇|我記得第 \d+ 天/);
+  if(id==='an')assert.match(conversation,/那張長椅我還會再巡一遍/);
+ }
+});
+
+test('Gemini accepts free text for each authored arc round and closes after the final round',async()=>{
+ const requests=[];
+ const fetch=async(path,req)=>{
+  if(path==='/api/config')return {json:async()=>({mode:'Gemini'})};
+  requests.push(JSON.parse(req.body));
+  return {ok:true,json:async()=>({mode:'Gemini',reply:'好，就照你說的做。',intent:'help',emotion:'neutral',relevance:'related',proposedChoice:0})};
+ };
+ const {context,ids,elements}=boot({fetch,withPrelude:true});
+ await vm.runInContext('dialogueModeReady',context);
+ vm.runInContext("enter('cafe');openPerson('hao')",context);
+ assert.equal(ids.get('speakerRole').textContent,'前情提要');
+ ids.get('beginConversation').click();
+ assert.equal(elements.filter(e=>e.id==='eventChoices').at(-1).hidden,true);
+ for(const line of ['我陪你收起手機。','我們聊聊下班後的河堤。','我下次也能在這裡陪你。']){
+  await vm.runInContext('speak('+JSON.stringify(line)+')',context);
+ }
+ assert.equal(requests.length,3);
+ assert.ok(requests.every(request=>request.context.topicKind==='arc'&&request.context.choiceCount===3));
+ assert.equal(vm.runInContext('state.arcFlags.hao[1].turns.length',context),3);
+ assert.equal(ids.get('talkForm').classList.contains('hidden'),true);
+ assert.match(ids.get('dialogHelp').textContent,/對話已結束/);
+});
+
+test('Gemini tells the umbrella outcome as narration after a free-text commitment',async()=>{
+ const requests=[];
+ const fetch=async(path,req)=>{
+  if(path==='/api/config')return {json:async()=>({mode:'Gemini'})};
+  requests.push(JSON.parse(req.body));
+  return {ok:true,json:async()=>({mode:'Gemini',reply:'謝謝你陪我。',intent:'help',emotion:'neutral',relevance:'related',proposedChoice:0})};
+ };
+ const {context,ids}=boot({fetch,withPrelude:true});
+ await vm.runInContext('dialogueModeReady',context);
+ vm.runInContext("enter('cafe');globalThis.LUMINA_RANDOM=()=>.1;openChoiceEvent('rain')",context);
+ assert.equal(ids.get('speakerRole').textContent,'前情提要');
+ ids.get('beginConversation').click();
+ await vm.runInContext("speak('傘借你，我陪你走到車站。')",context);
+ assert.equal(requests[0].context.topicKind,'event');
+ assert.equal(vm.runInContext('state.storyFlags.rain.success',context),true);
+ const outcome=ids.get('conversation').children.find(line=>line.className==='chat-line chat-narrator');
+ assert.match(outcome.children[1].textContent,/陪他走過積水/);
+ assert.doesNotMatch(outcome.children[1].textContent,/你選擇/);
+ assert.match(ids.get('dialogHelp').textContent,/對話已結束/);
 });

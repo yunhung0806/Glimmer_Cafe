@@ -40,6 +40,8 @@ if env_file.exists():
     except (OSError, UnicodeError) as error:
         print(f'.env 讀取失敗：{error}')
 
+from src.gemini_dialogue import dialogue as gemini_dialogue, dialogue_mode as gemini_mode
+
 ROLES = {
     'ning': '考試受挫的學生，想被理解，不喜歡空泛鼓勵', 'yu': '麵包店店主，擔心剩食，擅長烘焙',
     'an': '公園志工，想修好長椅，擅長木工', 'mei': '雜貨店老闆，重視鄰里連結',
@@ -51,7 +53,7 @@ STATIC = {'/': 'index.html', '/index.html': 'index.html', '/game.js': 'game.js',
     '/src/story.js': 'src/story.js', '/src/life-events.js': 'src/life-events.js', '/src/arcs.js': 'src/arcs.js', '/src/joint-stories.js': 'src/joint-stories.js', '/src/week.js': 'src/week.js', '/src/npc-actions.js': 'src/npc-actions.js',
           '/src/diagnostics.js': 'src/diagnostics.js', '/src/offline.js': 'src/offline.js',
           '/src/endings.js': 'src/endings.js', '/src/atlas.js': 'src/atlas.js',
-          '/src/save-tools.js': 'src/save-tools.js'}
+          '/src/save-tools.js': 'src/save-tools.js', '/src/conversation.js': 'src/conversation.js'}
 MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
         '.css': 'text/css; charset=utf-8', '.png': 'image/png'}
 ASSET_PATTERN = re.compile(r'^/assets/[\w.-]+\.png$')
@@ -99,6 +101,8 @@ def offline(text):
 
 
 def dialogue(data):
+    if gemini_mode() == 'Gemini':
+        return gemini_dialogue(data)
     if not isinstance(data, dict):
         raise ValueError('無效的對話資料')
     person, text = data.get('person'), data.get('input')
@@ -184,7 +188,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         route = unquote(self.path.split('?', 1)[0])
         if route == '/api/config':
-            return self.send_json(200, {'mode': 'AI' if os.getenv('OPENAI_API_KEY') else '離線備援'})
+            return self.send_json(200, {'mode': 'Gemini' if gemini_mode() == 'Gemini' else 'AI' if os.getenv('OPENAI_API_KEY') else '離線備援'})
         if route == '/api/dialogue':
             return self.send_json(405, {'error': '不允許的方法'}, {'Allow': 'POST'})
         filename = STATIC.get(route)

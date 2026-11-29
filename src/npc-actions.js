@@ -25,17 +25,34 @@ const NPC_CONFIDENCE_TRACES={
  gran:'老照片分成可分享與私藏兩盒，背面的名字留給主人決定。'
 };
 function confidenceLine(state,id){const record=state.npcActionFlags?.[`confidence-${id}`],later=Object.values(state.arcFlags?.[id]||{}).some(arc=>arc?.day>record?.day);return record?.day<state.day&&!later?NPC_CONFIDENCES[id]?.next||'':''}
+const ACTION_MEMORY_LINES={
+ ning:['我把錯題分好了。下次複習時，我知道要先看哪一類。','我今天有點讀不下去。我把考卷先留著，明天再看一題。'],
+ yu:['我寫好分享時間了。這幾份先留給有需要的人。','保存的事我還得想一想。先試一小批，我比較放心。'],
+ an:['提醒牌已經立好了。我再找人一起檢查木板，確定安全才開放。','木板比我想的還舊。我先把座位封起來，免得有人受傷。'],
+ mei:['公告一貼上去就有人回應了。改天讓我跟你說是誰先開口的。','公告我先留了草稿。想再聽幾個街坊怎麼說，才知道哪句該改。'],
+ hao:['話說出口之後，我鬆了一口氣。今晚想試試準時回家。','我那天還有些話沒說出口。你有空的話，我們下次再坐一會兒。'],
+ gran:['我找著咖啡館開張那年的照片啦。下次想帶給年輕人瞧瞧。','有幾張照片模糊了。我先把想得起來的名字寫在背面。']
+};
+function actionMemoryLine(id,success){return ACTION_MEMORY_LINES[id][success?0:1]}
 function npcActionPrompts(state,id){const action=NPC_ACTIONS[id],done=state.npcActionFlags?.[id],trust=state.npcTrust?.[id]||0,items=[{id:'checkin',label:trust>=2?'最近願意多說一點了嗎？':'你最近怎麼樣？'},{id:done?'reflect':'help',label:done?'上次一起做的事，後來怎麼樣？':action.label},{id:'memory',label:'可以聊聊你的過去嗎？'}];if(trust>=2&&!state.npcActionFlags?.[`confidence-${id}`])items.push({id:'confidence',label:NPC_CONFIDENCES[id].label});return items}
 function matchNpcAction(state,id,text){if(/記憶|回憶|過去|故事/.test(text))return 'memory';if(/心事|不敢說|顧慮/.test(text))return (state.npcTrust?.[id]||0)>=2?'confidence':'checkin';if(/上次|後來|之後/.test(text)&&state.npcActionFlags?.[id])return 'reflect';if(/最近|還好|怎麼樣|需要我|可以幫|能幫|怎麼幫/.test(text))return 'checkin';if(NPC_ACTIONS[id]?.keywords.test(text)||/我會幫|我來幫|我會陪|我陪你|我願意陪|一起做|陪你做|協助你/.test(text))return 'help';if(/希望|未來|接下來/.test(text))return 'vision';return null}
 function resolveNpcAction(state,id,actionId,roll=actionDice(),propagationRoll=actionDice()){
   const action=NPC_ACTIONS[id];if(!action||!['checkin','help','reflect','memory','vision','confidence'].includes(actionId))throw Error('無效的對話行動');state.npcActionFlags??={};state.npcTrust??={};state.npcMemory??={};state.npcTalk??={};state.helped??=[];const done=state.npcActionFlags[id];
  if(actionId==='memory')return {type:'memory',text:'對方同意你聽聽那段往事。'};
  if(actionId==='confidence'){const key=`confidence-${id}`,record=state.npcActionFlags[key];if(record)return {type:'talk',text:confidenceLine(state,id)||NPC_CONFIDENCES[id].reply};if((state.npcTrust[id]||0)<2)return {type:'talk',text:'謝謝你願意聽。這件事我還想再想想，過幾天我們再聊。'};state.npcActionFlags[key]={day:state.day};state.npcMemory[id]??=[];state.npcMemory[id].push({eventId:key,title:'願意說出的心事',day:state.day,choice:NPC_CONFIDENCES[id].label,success:true,kind:false});return {type:'talk',text:NPC_CONFIDENCES[id].reply}}
- if(actionId==='checkin'){const key=`checkin-${id}-${state.day}`,ripple=globalThis.LUMINA_STORY?.townRippleLine(state,id);if(state.npcActionFlags[key])return {type:'talk',text:`謝謝你今天又問我。${ripple|| (done?done.success?action.success:action.failure:'我會慢慢想清楚自己需要什麼。')}`};state.npcActionFlags[key]=true;state.npcTrust[id]=(state.npcTrust[id]||0)+1;return {type:'talk',text:`${ripple?`${ripple} `:''}${done?`謝謝你還記得。${done.success?action.success:action.failure}`:'謝謝你先停下來聽我說。今天能有人問一句「還好嗎」，我就有力氣往前走一點。'}`} }
- if(actionId==='vision'){const key=`vision-${id}`;if(!state.npcActionFlags[key]){state.npcActionFlags[key]=true;state.npcTrust[id]=(state.npcTrust[id]||0)+1;state.npcMemory[id]??=[];state.npcMemory[id].push({eventId:key,title:'小鎮的願望',day:state.day,choice:'問起未來的願望',success:true,kind:false})}return {type:'talk',text:`我希望小鎮的人在需要時，能像今天這樣願意先開口問一句。${done?done.success?action.success:action.failure:''}`}};
- if(actionId==='reflect')return {type:'talk',text:done?`上次「${action.title}」後，${done.success?action.success:action.failure}`:'我們還沒有一起處理那件事；也許可以先聽聽彼此需要什麼。'};
+ if(actionId==='checkin'){
+  const key=`checkin-${id}-${state.day}`;
+  const narration=globalThis.LUMINA_STORY?.townRippleLine(state,id)||'';
+  const reply=done?actionMemoryLine(id,done.success):'我會慢慢想清楚自己需要什麼。';
+  if(state.npcActionFlags[key])return {type:'talk',text:`謝謝你今天又問我。${reply}`,narration};
+  state.npcActionFlags[key]=true;
+  state.npcTrust[id]=(state.npcTrust[id]||0)+1;
+  return {type:'talk',text:done?`謝謝你還記得。${reply}`:'謝謝你先停下來聽我說。今天能有人問一句「還好嗎」，我就有力氣往前走一點。',narration};
+ }
+ if(actionId==='vision'){const key=`vision-${id}`;if(!state.npcActionFlags[key]){state.npcActionFlags[key]=true;state.npcTrust[id]=(state.npcTrust[id]||0)+1;state.npcMemory[id]??=[];state.npcMemory[id].push({eventId:key,title:'小鎮的願望',day:state.day,choice:'問起未來的願望',success:true,kind:false})}return {type:'talk',text:`我希望小鎮的人在需要時，能像今天這樣願意先開口問一句。${done?actionMemoryLine(id,done.success):''}`}};
+ if(actionId==='reflect')return {type:'talk',text:done?`上次「${action.title}」後，${actionMemoryLine(id,done.success)}`:'我們還沒有一起處理那件事；也許可以先聽聽彼此需要什麼。'};
  if(done)return {type:'talk',text:`我記得你上次陪我「${action.title}」。那份心意我還留著，今天可以把心力留給下一件需要處理的事。`};
  if(state.energy<action.energy)return {type:'talk',text:'你今天看起來很累，先休息，再一起做這件事吧。'};
    const success=roll<.8,eventId=`event-${++state.eventSerial}`,outcome=success?action.success:action.failure;state.energy-=action.energy;state.time=Math.min(20,(state.time||9)+1);state.kindness++;if(!state.helped.includes(id))state.helped.push(id);state.principles=[...new Set([...(state.principles||[]),...action.principles])];state.npcActionFlags[id]={day:state.day,success,title:action.title};state.npcTrust[id]=(state.npcTrust[id]||0)+1;state.events.push({id:eventId,title:action.title,day:state.day,scene:state.scene,choice:action.label,success,outcome,parent:null,owner:id,npcAction:true});state.npcMemory[id]??=[];state.npcMemory[id].push({eventId:`npc-${id}`,title:action.title,day:state.day,choice:action.label,success,kind:true,outcome});state.links.push({from:'player',to:id,action:action.title,origin:eventId,id:eventId});let propagated=false;if(success&&propagationRoll<.65){const nextId=`event-${++state.eventSerial}`;state.links.push({from:id,to:action.next,action:`${action.title}後主動互助`,origin:eventId,id:nextId});state.events.push({id:nextId,title:'居民傳遞善意',day:state.day,scene:state.scene,success:true,parent:eventId,npcAction:true});state.community++;propagated=true}return {type:'action',text:outcome,success,propagated,title:action.title}
 }
-window.LUMINA_NPC_ACTIONS={definitions:NPC_ACTIONS,confidences:NPC_CONFIDENCES,confidenceTraces:NPC_CONFIDENCE_TRACES,npcActionPrompts,matchNpcAction,resolveNpcAction,confidenceLine};
+window.LUMINA_NPC_ACTIONS={definitions:NPC_ACTIONS,actionMemoryLine,confidences:NPC_CONFIDENCES,confidenceTraces:NPC_CONFIDENCE_TRACES,npcActionPrompts,matchNpcAction,resolveNpcAction,confidenceLine};

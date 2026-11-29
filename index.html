@@ -151,12 +151,13 @@
               <h2 id="speaker"></h2>
               <p id="speech" role="status" aria-live="polite"></p>
               <details id="dialogueBacklog" class="dialogue-backlog" hidden><summary>回看這週的對話</summary><div id="dialogueBacklogList"></div></details>
-              <div id="conversation"></div>
+              <button id="beginConversation" class="hidden" type="button">進入對話</button>
+              <div id="conversation" role="log" aria-live="polite" aria-label="對話紀錄"></div>
               <form id="talkForm">
                 <input id="talk" aria-label="輸入想說的話" autocomplete="off" placeholder="輸入你想說的話，或描述你的行動……" maxlength="180">
                 <button>送出 ↵</button>
               </form>
-              <p class="note" id="dialogHelp">Enter 送出 · Esc 離開</p>
+              <p class="note" id="dialogHelp" role="status">Enter 送出 · Esc 離開</p>
             </div>
           </div>
         </div>
@@ -224,6 +225,7 @@
   <script src="src/atlas.js"></script>
   <script src="src/save-tools.js"></script>
   <script src="src/offline.js"></script>
+  <script src="src/conversation.js"></script>
   <script src="src/tilemap.js"></script>
   <script src="src/interiors.js"></script>
   <script src="game.js"></script>

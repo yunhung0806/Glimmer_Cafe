@@ -10,7 +10,7 @@ test('completed NPC event stays completed and unlocks a later follow-up',()=>{
   const state=fresh();assert.equal(story.storyOffer(state,'cafe').id,'rain');
   story.resolveStoryChoice(state,'rain',0,.1,.1);
   assert.equal(state.npcMemory.hao[0].eventId,'rain');
-  assert.match(story.npcStoryLine(state,'hao','原本台詞'),/雨天借傘/);
+  assert.match(story.npcStoryLine(state,'hao','原本台詞'),/謝謝你陪我走過那段路/);
   assert.equal(story.storyOffer(state,'cafe'),null);
   state.day=2;assert.equal(story.storyOffer(state,'cafe').id,'rain-after');
   story.resolveStoryChoice(state,'rain-after',0,.1,.1);
@@ -58,7 +58,7 @@ test('the daily event board can pin any available story without consuming its sl
 });
 test('free dialogue can refer back to the remembered event',()=>{
   const state=fresh();story.resolveStoryChoice(state,'rain',1,.9,.9);
-  assert.match(story.npcRememberedReply(state,'hao','上次之後你還好嗎？','一般回覆'),/雨天借傘/);
+  assert.match(story.npcRememberedReply(state,'hao','上次之後你還好嗎？','一般回覆'),/那封信還在我口袋裡/);
   state.day=2;assert.match(story.storyEvent(state,'rain-after').description,/未寄出的信/);
 });
 test('rain and letter tell a complete story when both actions succeed',()=>{
@@ -176,8 +176,8 @@ test('six life events have authored choices, outcomes, and different next-day pr
  for(const title of titles){const root=Object.values(story.storyDefinitions()).find(event=>event.title===title),state=fresh();state.scene=root.scene;
   assert.ok(root.outcomes);assert.equal(root.choices.length,3);assert.match(root.description,/。/);
   const first=story.resolveStoryChoice(state,root.id,0,.1,.9);assert.match(first.text,new RegExp(root.outcomes[0][0].slice(0,4)));
-  assert.match(story.npcStoryLine(state,root.owner,'原本台詞'),new RegExp(root.outcomes[0][0].slice(0,4)));
-  assert.match(story.npcRememberedReply(state,root.owner,'上次之後呢？','原本回覆'),new RegExp(root.outcomes[0][0].slice(0,4)));
+  assert.match(story.npcStoryRecap(state,root.owner,'居民').narration,new RegExp(root.outcomes[0][0].slice(0,4)));
+  assert.doesNotMatch(story.npcRememberedReply(state,root.owner,'上次之後呢？','原本回覆'),/你當時選擇/);
   state.day=2;const after=story.storyEvent(state,`${root.id}-after`);assert.ok(after.outcomes);assert.notEqual(after.description,story.storyDefinitions()[`${root.id}-after`].description);
   assert.match(story.resolveStoryChoice(state,after.id,0,.1,.9).text,new RegExp(after.outcomes[0][0].slice(0,4)));
   const delayed=fresh();delayed.scene=root.scene;assert.match(story.resolveStoryChoice(delayed,root.id,0,.99,.9).text,new RegExp(root.outcomes[0][1].slice(0,4)));delayed.day=2;assert.notEqual(story.storyEvent(delayed,after.id).description,after.description);
@@ -191,7 +191,7 @@ test('a propagated action changes the recipient next day and is preserved at the
  state.day=2;state.scene={ning:'school',yu:'bakery',an:'park',mei:'shop',hao:'cafe',gran:'town'}[link.to];
  const line=story.townRippleLine(state,link.to);assert.match(line,/雨天借傘/);assert.match(line,/我/);
  assert.match(story.storyOffer(state,state.scene,[link.to]).description,/雨天借傘/);
- assert.match(context.LUMINA_NPC_ACTIONS.resolveNpcAction(state,link.to,'checkin').text,/雨天借傘/);
+ assert.match(context.LUMINA_NPC_ACTIONS.resolveNpcAction(state,link.to,'checkin').narration,/雨天借傘/);
  state.day=7;assert.match(context.LUMINA_WEEK.gatheringLines(state).join(' '),/雨天借傘/);
  assert.match(context.LUMINA_ENDINGS.storyEnding(state).epilogues.join(' '),/雨天借傘/);
 });

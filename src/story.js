@@ -122,18 +122,48 @@ function resolveStoryChoice(state,eventId,choiceIndex,roll=storyDice(),propagati
  return {event,title:event.title,text,success,principles,propagated:state.events.at(-1)?.parent===recordId};
 }
 function letterReply(last){return last.success?'信已經寄出去了。郵筒關上的聲音很輕，我心裡卻鬆了一口氣。':last.kind?'信還在我這裡。謝謝你陪我走到這一步，我會再試一次。':'那封信還在我口袋裡。等我準備好了，會自己去寄。';}
-function npcStoryLine(state,id,base){
- ensureStory(state);const last=state.npcMemory[id]?.findLast(record=>!record.arc);if(!last)return base;
+const RECENT_STORY_REPLIES={
+ hao:['跟你坐著聊過之後，我覺得心裡鬆了一些。','我還想再想一會兒。今天一起坐一下嗎？'],
+ ning:['上回那件事之後，我好像比較敢先試一小步了。','我還有些猶豫。我想先慢慢來，可以嗎？'],
+ yu:['上次你來的時候，我還亂成一團呢。現在總算有一點頭緒了。','我還在想怎麼安排比較好。你今天有空聊聊嗎？'],
+ an:['上次的事有了點進展。我回頭再查一遍，心裡才踏實。','上次的事我還放在心上。先把眼前的情況看清楚，再決定下一步。'],
+ mei:['上次聽完大家的話，我回去想了好一陣子。現在總算知道從哪裡開始了。','我還在想上次那件事。慢慢聽清楚，總比急著做決定好。'],
+ gran:['你又來啦。上回那件事，我後來還想了好一會兒。你肯停下來聊，我記得。','上次那件事我還記著呢。慢慢來，有些事隔一陣子才想得明白。']
+};
+function npcStoryRecap(state,id,name){
+ ensureStory(state);
+ const last=state.npcMemory[id]?.at(-1);
+ if(typeof last?.title!=='string'||!last.title)return null;
+ const when=Number.isInteger(last.day)?`第 ${last.day} 天`:'先前';
+ const description=`${when}，你和${name}${last.arc?'談到':'遇上'}「${last.title}」。`;
+ const choice=typeof last.choice==='string'&&last.choice&&!['用自己的話聊完這段故事','先前的選擇'].includes(last.choice)
+  ?`你當時的做法是「${last.choice}」。`:'';
+ return {title:last.title,narration:[description+choice,last.outcome].filter(Boolean).join('\n\n')};
+}
+function rememberedStoryLine(id,last){
  if(id==='an'&&last.eventId==='bench')return last.success?'長椅已經固定好，今天有人坐在樹蔭下歇腳。謝謝你幫我把安全放在第一位。':last.kind?'木板還有裂痕，但提醒牌已經掛好。我會等材料來，再請大家幫忙。':'維修人員還沒到，我每天都來檢查提醒繩。';
  if(id==='an'&&last.eventId==='bench-after')return last.success?'長椅旁的小聚真好。周奶奶還說下週要帶舊照片來，我也會記得巡看螺絲。':last.kind?'小聚還沒辦成，但邀請已經寫在值日簿裡。我們慢慢來。':'有人自己留下了明天散步的約定。我會照常照看長椅，讓大家安心。';
- if(id==='hao'&&last.eventId==='rain')return last.success?'「雨天借傘」那天的雨很大。謝謝你陪我走過那段路。我把那封信帶回去了，還想再想想要怎麼寫。':last.kind?'「雨天借傘」那天沒能把事情說完，但你停下來陪我，我一直記得。那封信還在我口袋裡。':'「雨天借傘」那天我自己走回去了。那封信還沒寄，我正在想該說些什麼。';
- if(id==='hao'&&last.eventId==='rain-after')return letterReply(last);
- if(id==='mei'&&last.eventId==='neighbors')return last.success?'昨天那袋米的事，謝謝你陪我聽完每個人的話。我把需求記下來了，想讓大家以後更容易開口。':last.kind?'昨天的爭執還沒完全解開，但你願意停下來，我想再找他們談談。':'昨天我一個人把場面安頓下來了。後來我想，也許店裡需要一塊能讓大家留言的板子。';
- if(id==='mei'&&last.eventId==='neighbors-after')return last.success?'你看，留言板上又多了一張便條。原來有人願意說出需要，就有人願意寫下「我可以」。':last.kind?'木板已經在門邊了，第一張便條還沒留下來。我會把筆放在這裡，慢慢等。':'我還在想留言板該怎麼掛。先讓大家知道店門一直開著，也許就夠了。';
  if(id==='ning'&&last.eventId==='exam')return last.success?'那張考卷還有紅字，但我把錯題分好了。原來我可以先改一題，不用一次改完。':last.kind?'我只圈出兩道題，還沒準備好全部看完。謝謝你沒有催我。':'考卷還在資料夾裡。我想等自己準備好了，再把它打開。';
  if(id==='ning'&&last.eventId==='exam-after')return last.success?'我把解法寫成提示卡，放進共用筆記了。也許下一個害怕的人會用得上。':last.kind?'我把第一步留在筆記裡了，下一題還想再慢慢試。':'我把練習簿帶回家了。等想好了，會把其中一張卡片留給同學。';
- if(last.outcome)return `「${last.title}」之後，${last.outcome}`;
- return `我記得第 ${last.day} 天的「${last.title}」。你選擇了「${last.choice}」。${last.kind?'謝謝你願意陪我面對。':'那件事後，我也一直在想自己的下一步。'}`;
+ if(id==='hao'&&last.eventId==='rain')return last.success?'那天的雨很大。謝謝你陪我走過那段路。我把那封信帶回去了，還想再想想要怎麼寫。':last.kind?'那場雨讓我沒把事情說完。你停下來陪我，我一直記得。那封信還在我口袋裡。':'那天下著雨，我後來自己走回去了。那封信還沒寄，我正在想該說些什麼。';
+ if(id==='hao'&&last.eventId==='rain-after')return last.success?'信已經寄出去了。郵筒關上的聲音很輕，我心裡卻鬆了一口氣。':last.kind?'信還在我這裡。謝謝你陪我走到這一步，我會再試一次。':'那封信還在我口袋裡。等我準備好了，會自己去寄。';
+ if(id==='mei'&&last.eventId==='neighbors')return last.success?'上次那袋米的事，謝謝你陪我聽完每個人的話。我想讓大家以後更容易開口。':last.kind?'上次的爭執還沒完全解開，但你願意停下來，我想再找他們談談。':'上次我先把場面安頓下來了。後來我想，也許店裡需要一塊能讓大家留言的板子。';
+ if(id==='mei'&&last.eventId==='neighbors-after')return last.success?'你看，留言板上又多了一張便條。原來有人願意說出需要，就有人願意寫下「我可以」。':last.kind?'木板已經在門邊了，第一張便條還沒留下來。我會把筆放在這裡，慢慢等。':'我還在想留言板該怎麼掛。先讓大家知道店門一直開著，也許就夠了。';
+ if(id==='gran'&&last.eventId==='life-0')return last.success?'上回還有你在路口陪我，謝謝你啊。最近過街也記得慢慢走。':last.kind?'上回多謝你肯在路口停一下。後來車少了一點，我就慢慢走過去了。':'那天我等到車少了才過去。下回你也別趕那幾秒啊。';
+ if(id==='an'&&last.arc&&last.title==='鬆動的木板')return '那張長椅我還會再巡一遍。等木板穩了，再讓大家坐。';
+ if(last.eventId===`npc-${id}`&&globalThis.LUMINA_NPC_ACTIONS)return LUMINA_NPC_ACTIONS.actionMemoryLine(id,last.success);
+ return RECENT_STORY_REPLIES[id]?.[last.success?0:1]||'上次的事我還放在心上。';
 }
-function npcRememberedReply(state,id,input,fallback){ensureStory(state);const last=state.npcMemory[id]?.at(-1);if(!last)return fallback;if(/上次|之後|還好|記得|接下來/.test(input)){if(last.arc&&globalThis.LUMINA_ARCS)return `我記得我們聊過的事。${LUMINA_ARCS.arcLead(state,id,state.day+1)}`;if((id==='hao'&&['rain','rain-after'].includes(last.eventId))||(id==='mei'&&['neighbors','neighbors-after'].includes(last.eventId))||(id==='ning'&&['exam','exam-after'].includes(last.eventId))||(id==='an'&&['bench','bench-after'].includes(last.eventId)))return `我還記得「${last.title}」。${npcStoryLine(state,id,fallback)}`;if(last.outcome)return `我還記得「${last.title}」。${last.outcome}`;return `我還記得「${last.title}」。${last.success?'事情有了些進展':'結果還不確定'}，但你當時選擇「${last.choice}」，讓我有了新的想法。`}return fallback}
-window.LUMINA_STORY={ensureStory,storyDefinitions,storyEvent,letterReply,sceneEcho,storyChoiceToday,storyCandidates,selectStoryOffer,storyOffer,resolveStoryChoice,npcStoryLine,npcRememberedReply,townRippleLine};
+function npcStoryLine(state,id,base){
+ ensureStory(state);
+ const last=state.npcMemory[id]?.at(-1);
+ return last?rememberedStoryLine(id,last):base;
+}
+function npcRememberedReply(state,id,input,fallback){
+ ensureStory(state);
+ const memories=state.npcMemory[id]||[];
+ const named=memories.findLast(memory=>memory?.title&&input.includes(memory.title));
+ const last=named||(/上次|那次|那件事|還記得/.test(input)?memories.at(-1):null);
+ return last?rememberedStoryLine(id,last):fallback;
+}
+window.LUMINA_STORY={ensureStory,storyDefinitions,storyEvent,letterReply,sceneEcho,storyChoiceToday,storyCandidates,selectStoryOffer,storyOffer,resolveStoryChoice,npcStoryRecap,npcStoryLine,npcRememberedReply,townRippleLine};

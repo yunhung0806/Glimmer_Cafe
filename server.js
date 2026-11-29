@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { resolveDialogue } from './src/dialogue.js';
+import { dialogueMode, resolveDialogue } from './src/dialogue.js';
 
 const root=path.dirname(fileURLToPath(import.meta.url));
 function envValue(raw){const value=String(raw??'').trim();if(value[0]==='"'||value[0]==="'"){const end=value.indexOf(value[0],1);return end===-1?value.slice(1):value.slice(1,end)}return value.split(/\s+#/,1)[0].trim()}
@@ -16,7 +16,7 @@ try {
   }
 } catch(error) { if(error.code!=='ENOENT')console.warn(`.env 讀取失敗：${error.message}`); }
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.json':'application/json; charset=utf-8'};
-const staticRoutes=new Set(['/index.html','/game.js','/style.css','/interface.css','/src/tilemap.js','/src/interiors.js','/src/world.js','/src/life-events.js','/src/story.js','/src/arcs.js','/src/joint-stories.js','/src/week.js','/src/npc-actions.js','/src/endings.js','/src/atlas.js','/src/save-tools.js','/src/diagnostics.js','/src/offline.js']);
+const staticRoutes=new Set(['/index.html','/game.js','/style.css','/interface.css','/src/tilemap.js','/src/interiors.js','/src/world.js','/src/life-events.js','/src/story.js','/src/arcs.js','/src/joint-stories.js','/src/week.js','/src/npc-actions.js','/src/endings.js','/src/atlas.js','/src/save-tools.js','/src/diagnostics.js','/src/offline.js','/src/conversation.js']);
 const assetPattern=/^\/assets\/[\w.-]+\.png$/;
 const rateWindow=60_000,rateLimitCount=20,maxActive=4;
 const hits=new Map();
@@ -42,7 +42,7 @@ const server=http.createServer(async(req,res)=>{
       if(req.method==='OPTIONS')return noContent(req,res);
       if(route==='/api/config'){
         if(req.method!=='GET')return sendJson(req,res,405,{error:'不允許的方法'});
-        return sendJson(req,res,200,{mode:process.env.OPENAI_API_KEY?'AI':'離線備援'});
+        return sendJson(req,res,200,{mode:dialogueMode()});
       }
     }
     if(route==='/api/dialogue'){

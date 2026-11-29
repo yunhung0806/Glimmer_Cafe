@@ -62,7 +62,7 @@ function dailyPending(){
  return {talks,projects,scenesWithEvents,joint,service:!state.cafeSpecialDays.includes(state.day),gathering:state.day===7&&!state.gathering}
 }
 function dailyPendingText(){const pending=dailyPending(),lines=[];if(pending.talks.length)lines.push(`尚可談心：${pending.talks.join('、')}`);if(pending.projects.length)lines.push(`尚可準備開放夜：${pending.projects.join('、')}`);if(pending.joint.length)lines.push(`可遇見的共同對話：${pending.joint.join('、')}`);if(pending.scenesWithEvents.length)lines.push(`尚有場景事件：${pending.scenesWithEvents.join('、')}`);if(pending.service)lines.push('今日特調尚未完成（咖啡館）');if(pending.gathering)lines.push('今晚的微光開放夜尚未舉辦');return lines}
-const fresh=()=>({day:1,time:9,money:60,energy:100,stock:3,scene:'town',x:28,y:43,kindness:0,links:[],journal:['第一天，咖啡館的門重新打開了。'],principles:[],helped:[],met:[],memoryOwner:null,memoryClues:[],origin:'cafe',entries:[],townReturn:null,finished:false,events:[],eventSerial:0,community:0,choiceSeen:[],storyFlags:{},arcFlags:{},arcToday:{},arcDrafts:{},jointFlags:{},jointDrafts:{},weekProjects:{},gathering:null,npcMemory:{},npcTalk:{},npcActionFlags:{},npcTrust:{},storyOffer:{},coffeeServed:0,cafeSpecialDays:[],shopFoodDays:[],shopCareDays:[],schoolReviewDays:[],schoolClassDays:[],parkPathDays:[],parkGardenDays:[],seed:(Date.now()>>>0)||0x9e3779b9,ending:null});
+const fresh=()=>({day:1,time:9,money:60,energy:100,stock:3,scene:'town',x:28,y:43,kindness:0,links:[],journal:['第一天，咖啡館的門重新打開了。'],principles:[],helped:[],met:[],memoryOwner:null,memoryClues:[],origin:'cafe',entries:[],townReturn:null,finished:false,events:[],eventSerial:0,community:0,choiceSeen:[],storyFlags:{},arcFlags:{},arcToday:{},arcDrafts:{},jointFlags:{},jointDrafts:{},weekProjects:{},gathering:null,npcMemory:{},npcTalk:{},socialCredit:[],npcActionFlags:{},npcTrust:{},storyOffer:{},coffeeServed:0,cafeSpecialDays:[],shopFoodDays:[],shopCareDays:[],schoolReviewDays:[],schoolClassDays:[],parkPathDays:[],parkGardenDays:[],seed:(Date.now()>>>0)||0x9e3779b9,ending:null});
 function loadState(){const base=fresh();for(const key of [SAVE,'lumina-cafe-v1']){let raw;try{const value=localStorage.getItem(key);if(!value)continue;raw=JSON.parse(value)}catch{continue}if(!raw||typeof raw!=='object'||Array.isArray(raw))continue;for(const [name,example] of Object.entries(base)){const value=raw[name];if(value===undefined||value===null)continue;if(Array.isArray(example)){if(Array.isArray(value))base[name]=value.filter(item=>item!==null&&item!==undefined)}else if(typeof example==='object'){if(typeof value==='object'&&!Array.isArray(value))base[name]=value}else if(typeof value===typeof example){if(name==='scene'&&!scenes[value])continue;if(typeof example==='number'){if(!Number.isFinite(value))continue;if(name==='day'&&(!Number.isInteger(value)||value<1||value>7))continue;if(['money','energy','stock','time','community','coffeeServed'].includes(name)&&value<0)continue}base[name]=value}}break}if(!scenes[base.scene])return fresh();if(!scenes[base.origin])base.origin='cafe';base.entries=Array.isArray(base.entries)?base.entries.filter(e=>e&&scenes[e.scene]&&Number.isFinite(e.x)&&Number.isFinite(e.y)):[];if(base.ending&&(!Array.isArray(base.ending.impact)||!Array.isArray(base.ending.epilogues)))base.ending=null;base.links=base.links.filter(item=>item&&typeof item==='object');base.events=base.events.filter(item=>item&&typeof item==='object');base.principles=base.principles.filter(item=>typeof item==='string');base.helped=base.helped.filter(item=>typeof item==='string');base.met=base.met.filter(item=>typeof item==='string');base.memoryClues=base.memoryClues.filter(item=>typeof item==='string');for(const key of ['cafeSpecialDays','shopFoodDays','shopCareDays','schoolReviewDays','schoolClassDays','parkPathDays','parkGardenDays'])base[key]=[...new Set(base[key].filter(day=>Number.isInteger(day)&&day>=1&&day<=7))];base.journal=base.journal.map(String);return base}
 let state=loadState();
 LUMINA_ARCS.ensureArc(state);LUMINA_JOINT.ensure(state);LUMINA_WEEK.ensureWeek(state);
@@ -71,8 +71,14 @@ if(!walkable(state.x,state.y))[state.x,state.y]=state.scene==='town'?scenes.town
 function random(){let x=state.seed>>>0;if(!x)x=0x9e3779b9;x^=x<<13;x^=x>>>17;x^=x<<5;x>>>=0;state.seed=x;return x/4294967296}
 globalThis.LUMINA_RANDOM=random;
 let talking=null,keys=new Set(),lastFrame=0,lastSave=0,history=[],busy=false,endingOpen=false,shopMenuOpen=false,returnFocus=null,lastMapKey='',mapObjectEls=[],townCanvas=null,indoorCanvas=null,facing='down',stride=0,walkingFrame=-1,lastNetworkKey=null,lastProgressKey='',lastMinimapKey='';
-fetch('/api/config').then(r=>r.json()).then(x=>setMode(x.mode)).catch(()=>setMode('離線備援'));
-function setMode(mode){$('modeNote').textContent=mode==='AI'?'AI 對話已啟用':'離線遊玩'}
+let liveDialogue=null, configuredMode='離線備援';
+const dialogueModeReady=fetch('/api/config').then(response=>response.json()).then(config=>{
+ configuredMode=config.mode;
+ setMode(configuredMode);
+ if(liveDialogue&&!liveDialogue.ended)refreshDialogueMode();
+ return configuredMode;
+}).catch(()=>configuredMode);
+function setMode(mode){$('modeNote').textContent=mode==='Gemini'?'Gemini 對話已啟用':mode==='AI'?'AI 對話已啟用':'離線遊玩'}
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(state));LUMINA_ATLAS.capture(state,localStorage)}catch{}}
 function note(s){state.journal.unshift(`第 ${state.day} 天 · ${s}`);state.journal=state.journal.slice(0,15);save();render()}
 function tick(n=1){state.time=Math.min(21,state.time+n);state.energy=Math.max(0,state.energy-4*n);save()}
@@ -349,8 +355,8 @@ function renderProgress(){
 function renderNetwork(){const key=state.links.map(l=>`${l.from}>${l.to}:${l.id}`).join('|');if(key===lastNetworkKey)return;lastNetworkKey=key;$('linkCount').textContent=`${state.links.length} 條`;const svg=$('network'),ns='http://www.w3.org/2000/svg',ids=['player',...Object.keys(people)],pos=Object.fromEntries(ids.map((id,i)=>id==='player'?[id,[140,90]]:[id,[140+105*Math.cos((i-1)*Math.PI/3),89+65*Math.sin((i-1)*Math.PI/3)]]));svg.replaceChildren();for(const l of state.links){if(!pos[l.from]||!pos[l.to])continue;const line=document.createElementNS(ns,'line');for(const [k,v] of Object.entries({x1:pos[l.from][0],y1:pos[l.from][1],x2:pos[l.to][0],y2:pos[l.to][1]}))line.setAttribute(k,v);svg.append(line)}for(const id of ids){const [x,y]=pos[id],active=state.links.some(l=>l.from===id||l.to===id);const c=document.createElementNS(ns,'circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',14);if(active)c.setAttribute('class','active');svg.append(c);const t=document.createElementNS(ns,'text');t.setAttribute('x',x);t.setAttribute('y',y+26);t.textContent=id==='player'?'你':people[id].name;svg.append(t)}}
 function enter(id){if(state.scene==='town'&&id!=='town'&&scenes[id]){state.entries.push({scene:'town',x:state.x,y:state.y,door:id});state.townReturn=null}state.scene=id;[state.x,state.y]=scenes[id].spawn;save();render()}
 function leave(){const previous=state.scene;const fallback=previous==='memory'?{scene:scenes[state.origin]?state.origin:'cafe',x:scenes[state.origin]?.spawn?.[0]??15,y:scenes[state.origin]?.spawn?.[1]??75}:{scene:'town',x:townExits[previous]?.[0]??28,y:townExits[previous]?.[1]??43};const entry=state.entries.pop()||fallback;state.scene=entry.scene;const legacy=state.scene==='town'&&state.townReturn?.scene===previous&&Number.isFinite(state.townReturn.x)&&Number.isFinite(state.townReturn.y)?[state.townReturn.x,state.townReturn.y]:null;const point=legacy&&walkable(...legacy)?legacy:walkable(entry.x,entry.y)?[entry.x,entry.y]:state.scene==='town'?(townExits[entry.door||previous]||scenes.town.spawn):scenes[state.scene].spawn;place(...point);if(state.scene==='town')state.townReturn=null;save();render()}
-function clearDialogSceneClasses(){for(const name of ['ending-view','story-scene','shop-story','school-story','park-story','cafe-service','shop-service','school-service','park-service'])$('dialog').classList.remove(name)}
-function openSystem(title,text,force=false){if(endingOpen&&!force)return;captureFocus();$('eventChoices')?.remove();$('dialogChoices')?.remove();$('cafeChoices')?.remove();$('shopChoices')?.remove();$('schoolChoices')?.remove();$('parkChoices')?.remove();shopMenuOpen=false;talking='system';clearDialogSceneClasses();$('dialog').classList.add('system');$('dialog').dataset.emotion='neutral';$('speaker').textContent=title;$('speakerRole').textContent='小鎮記事';$('speech').textContent=text;$('conversation').replaceChildren();$('dialogueBacklog').hidden=true;$('talkForm').classList.add('hidden');$('dialogHelp').textContent='按 Esc 離開';$('dialog').classList.remove('hidden');setModal(true);$('close')?.focus?.();if(force)endingOpen=true}
+function clearDialogSceneClasses(){for(const name of ['ending-view','npc-dialogue','story-prelude','story-scene','shop-story','school-story','park-story','cafe-service','shop-service','school-service','park-service'])$('dialog').classList.remove(name)}
+function openSystem(title,text,force=false){if(endingOpen&&!force)return;liveDialogue=null;busy=false;resetPrelude();captureFocus();$('eventChoices')?.remove();$('dialogChoices')?.remove();$('cafeChoices')?.remove();$('shopChoices')?.remove();$('schoolChoices')?.remove();$('parkChoices')?.remove();shopMenuOpen=false;talking='system';clearDialogSceneClasses();$('dialog').classList.add('system');$('dialog').dataset.emotion='neutral';$('speaker').textContent=title;$('speakerRole').textContent='小鎮記事';$('dialog').setAttribute('aria-describedby','speech');$('speech').textContent=text;$('conversation').replaceChildren();$('dialogueBacklog').hidden=true;$('talkForm').classList.add('hidden');$('dialogHelp').textContent='按 Esc 離開';$('dialog').classList.remove('hidden');setModal(true);$('close')?.focus?.();if(force)endingOpen=true}
 function describeKindness(result, label, links) {
  const principle = result.principles.join('、');
  if (!principle) return '你把決定留給了對方。';
@@ -358,50 +364,117 @@ function describeKindness(result, label, links) {
  const path = onward ? `這份幫助也從${people[onward.from].name}傳到了${people[onward.to].name}。` : '';
  return `${principle} · ${label}。${path}`;
 }
+function resetPrelude(){
+ const button=$('beginConversation');
+ button.onclick=null;
+ button.classList.add('hidden');
+}
+function showDialoguePrelude(title,narration,onContinue){
+ if(endingOpen)return;
+ openSystem(title,narration);
+ $('speakerRole').textContent='前情提要';
+ $('dialog').classList.add('story-prelude');
+ $('dialogHelp').textContent='按 Esc 返回場景';
+ const button=$('beginConversation');
+ const proceed=()=>{if(button.onclick===proceed)onContinue()};
+ button.onclick=proceed;
+ button.classList.remove('hidden');
+ button.focus();
+}
+const archivedRecap=/^(?:我記得第 \d+ 天的「[^」]+」。你選擇了|我還記得「[^」]+」。(?:事情有了些進展|結果還不確定)，但你當時選擇)/;
+function appendConversationLine(id,role,text){
+ if(!text)return;
+ const line=document.createElement('p');
+ line.className='chat-line chat-'+role;
+ const name=document.createElement('strong'),body=document.createElement('span');
+ name.textContent=role==='user'?'你':role==='narrator'?'旁白':people[id].name;
+ body.textContent=text;
+ line.append(name,body);
+ const log=$('conversation');
+ log.append(line);
+ log.scrollTop=log.scrollHeight;
+}
+function openPlayableDialogue(id,session,title,role,opening=''){
+ openSystem(title,'');
+ liveDialogue={...session,id,proposedChoice:null,offTopic:0,ended:false};
+ talking=id;
+ history=opening?[{role:'assistant',content:opening}]:[];
+ $('dialog').classList.remove('system');
+ $('dialog').classList.add('npc-dialogue');
+ $('dialog').setAttribute('aria-describedby','conversation');
+ $('speakerRole').textContent=role;
+ const [x,y]=portraitPositions[id];
+ $('portraitArt').style.setProperty('--portrait-x',x);
+ $('portraitArt').style.setProperty('--portrait-y',y);
+ appendConversationLine(id,'assistant',opening);
+}
+function closeConversation(){
+ if(!liveDialogue)return;
+ liveDialogue.ended=true;
+ $('eventChoices')?.remove();
+ $('dialogChoices')?.remove();
+ $('talkForm').classList.add('hidden');
+ $('dialogHelp').textContent='對話已結束 · 按 Esc 或 × 返回場景';
+ $('close')?.focus?.();
+}
+function refreshDialogueMode(){
+ if(!liveDialogue||liveDialogue.ended)return;
+ const scripted=$('eventChoices'),shortcuts=$('dialogChoices');
+ if(scripted)scripted.hidden=configuredMode==='Gemini';
+ if(shortcuts)shortcuts.hidden=configuredMode==='Gemini';
+ if(configuredMode==='離線備援'&&liveDialogue.kind!=='chat'){
+  $('talkForm').classList.add('hidden');
+  $('dialogHelp').textContent='選擇回應 · Esc 暫離';
+ }else{
+  $('talkForm').classList.remove('hidden');
+  $('dialogHelp').textContent='輸入你想說的話 · Esc 暫離';
+  $('talk')?.focus?.();
+ }
+}
+function splitStoryOpening(text){
+ const line=text.match(/^(.*?)(?:\n|說[：:])「([^「」]+)」$/s);
+ return line?{narration:line[1].trim(),opening:line[2]}:{narration:text,opening:''};
+}
 function openChoiceEvent(id){
  const event=LUMINA_STORY.storyEvent(state,id);
- openSystem(event.title,event.description);
- const isRainStory=id==='rain'||id==='rain-after',isShopStory=id==='neighbors'||id==='neighbors-after',isSchoolStory=id==='exam'||id==='exam-after',isParkStory=id==='bench'||id==='bench-after';
- if(isRainStory||isShopStory||isSchoolStory||isParkStory){
+ if(!event||!people[event.owner])return;
+ const {narration,opening}=splitStoryOpening(event.description);
+ showDialoguePrelude(event.title,narration,()=>{
+  const owner=event.owner;
+  openPlayableDialogue(owner,{kind:'event',event},people[owner].name,people[owner].name+'的故事 · '+event.title,opening);
   $('dialog').classList.add('story-scene');
-  if(isShopStory)$('dialog').classList.add('shop-story');
-  if(isSchoolStory)$('dialog').classList.add('school-story');
-  if(isParkStory)$('dialog').classList.add('park-story');
-  $('speakerRole').textContent=`${isRainStory?'許浩':isShopStory?'美玲':isSchoolStory?'子寧':'陳安'}的故事 · ${id.endsWith('-after')?'第二幕':'第一幕'}`;
-  const [x,y]=portraitPositions[isRainStory?'hao':isShopStory?'mei':isSchoolStory?'ning':'an'];
-  $('portraitArt').style.setProperty('--portrait-x',x);
-  $('portraitArt').style.setProperty('--portrait-y',y);
-  const chapter=document.createElement('p');chapter.className='story-chapter';
-  chapter.textContent=`第 ${state.day} 天 · ${isRainStory?'微光咖啡館':isShopStory?'街角雜貨店':isSchoolStory?'小鎮小學':'風鈴公園'} · 目前體力 ${state.energy}`;
-  $('conversation').append(chapter);
- }
- const panel=document.createElement('div');panel.id='eventChoices';
- for(const [index,[label,,cost]] of event.choices.entries()){
-  const button=document.createElement('button');button.type='button';
-  button.textContent=`${index+1}. ${label} · 體力 ${cost}`;
-  button.disabled=state.energy<cost;
-  button.onclick=()=>{
-   try{
-    const result=LUMINA_STORY.resolveStoryChoice(state,id,index);
-    $('storyBoardStatus').textContent='';
-    panel.remove();$('speech').textContent=result.text;
-    if(isRainStory||isShopStory||isSchoolStory||isParkStory){
-     $('dialog').dataset.emotion=result.success?'happy':result.principles.length?'sad':'neutral';
-     const ending=document.createElement('p');ending.className='story-next';
-     ending.textContent=isRainStory?(id==='rain'?'隔天再來咖啡館，聽聽許浩與那封信的後續。':result.success?'那封信已經寄出；下次見到許浩，可以問他後來的心情。':'下次見到許浩，可以聽他說說信的下一步。'):isShopStory?(id==='neighbors'?'隔天再回雜貨店，看看美玲想到什麼新方法。':result.success?'互助留言板有了第一個回應；再看看店裡的公告。':'留言板仍在等第一張回應；美玲會繼續留一張空白便條。'):isSchoolStory?(id==='exam'?'隔天再回學校，聽子寧說說她改寫考卷的下一步。':result.success?'子寧願意把練習卡留給同學；再看看共用筆記。':'子寧仍在整理自己的步調；共用筆記還為她留著空白。'):(id==='bench'?'隔天再回公園，聽聽陳安對長椅旁小聚的新想法。':result.success?'長椅旁多了新的約定；讀讀值日簿和長椅旁的小牌。':'陳安仍在照看長椅；讀讀值日簿，看看接下來能做什麼。');
-     $('conversation').replaceChildren(ending);
-    }
-    const receipt=document.createElement('p');
-    receipt.className='kindness-receipt';
-    receipt.textContent=describeKindness(result,label,state.links);
-    $('conversation').append(receipt);
-    $('dialogHelp').textContent='按 Esc 回到場景';
-    note(`${result.title}：${result.text}${result.propagated?' 善意已傳向另一位居民。':''}`);
-   }catch(error){$('speech').textContent=`目前無法選擇：${error.message||'請稍後再試'}`}
-  };
-  panel.append(button);
- }
- $('conversation').after(panel);
+  const classes={'neighbors':'shop-story','exam':'school-story','bench':'park-story'};
+  const style=classes[id.replace(/-after$/,'')];
+  if(style)$('dialog').classList.add(style);
+  storyButtons(event.choices.map(([label,,cost])=>({label:cost?label+' · 體力 '+cost:label,disabled:state.energy<cost})),index=>settleStoryEvent(owner,event,index,event.choices[index][0]));
+  refreshDialogueMode();
+ });
+}
+function storyEventNextHint(id,success){
+ const base=id.replace(/-after$/,'');
+ const isRainStory=base==='rain',isShopStory=base==='neighbors',isSchoolStory=base==='exam',isParkStory=base==='bench';
+ if(!isRainStory&&!isShopStory&&!isSchoolStory&&!isParkStory)return '';
+ return isRainStory?(id==='rain'?'隔天再來咖啡館，聽聽許浩與那封信的後續。':success?'那封信已經寄出；下次見到許浩，可以問他後來的心情。':'下次見到許浩，可以聽他說說信的下一步。'):isShopStory?(id==='neighbors'?'隔天再回雜貨店，看看美玲想到什麼新方法。':success?'互助留言板有了第一個回應；再看看店裡的公告。':'留言板仍在等第一張回應；美玲會繼續留一張空白便條。'):isSchoolStory?(id==='exam'?'隔天再回學校，聽子寧說說她改寫考卷的下一步。':success?'子寧願意把練習卡留給同學；再看看共用筆記。':'子寧仍在整理自己的步調；共用筆記還為她留著空白。'):(id==='bench'?'隔天再回公園，聽聽陳安對長椅旁小聚的新想法。':success?'長椅旁多了新的約定；讀讀值日簿和長椅旁的小牌。':'陳安仍在照看長椅；讀讀值日簿，看看接下來能做什麼。');
+}
+function settleStoryEvent(id,event,index,input){
+ try{
+  const result=LUMINA_STORY.resolveStoryChoice(state,event.id,index);
+  $('storyBoardStatus').textContent='';
+  const narration=result.text.replace(/^你選擇「[^」]+」。\s*/,'');
+  showDialogueTurn(id,input,'',narration,result.success?'happy':'neutral');
+  const chapterHint=storyEventNextHint(event.id,result.success);
+  if(chapterHint){
+   const next=document.createElement('p');next.className='story-next';next.textContent=chapterHint;
+   $('conversation').append(next);
+  }
+  const receipt=document.createElement('p');
+  receipt.className='kindness-receipt';
+  receipt.textContent=describeKindness(result,event.choices[index][0],state.links);
+  $('conversation').append(receipt);
+  LUMINA_CONVERSATION.recordCredit(state,id,input,{intent:'talk',assessment:{tags:result.principles,evidence:input,reason:'已完成場景選擇。'}},'choice');
+  closeConversation();
+  note(result.title+'：'+result.text);
+ }catch(error){$('dialogHelp').textContent='目前無法進行：'+error.message}
 }
 function refreshNpcChoices(id){
  $('dialogChoices')?.remove();const choices=document.createElement('div');choices.id='dialogChoices';
@@ -411,20 +484,50 @@ function refreshNpcChoices(id){
  $('talkForm').before(choices)
 }
 function renderDialogueBacklog(id){
- const panel=$('dialogueBacklog'),list=$('dialogueBacklogList');panel.hidden=false;list.replaceChildren();
- const records=(Array.isArray(state.npcTalk[id])?state.npcTalk[id]:[]).slice(-12);if(!records.length){const empty=document.createElement('p');empty.textContent='還沒有這週的日常對話。';list.append(empty);return}
- for(const record of records){const line=document.createElement('p');line.textContent=`第 ${record.day} 天 · 你：${record.input}\n${people[id].name}：${record.reply}`;list.append(line)}
+ const panel=$('dialogueBacklog'),list=$('dialogueBacklogList');
+ panel.hidden=false;
+ list.replaceChildren();
+ const records=(Array.isArray(state.npcTalk[id])?state.npcTalk[id]:[]).slice(-12);
+ if(!records.length){
+  const empty=document.createElement('p');
+  empty.textContent='還沒有這週的日常對話。';
+  list.append(empty);
+  return;
+ }
+ for(const record of records){
+  const line=document.createElement('p');
+  const label=Object.hasOwn(record,'narration')&&!archivedRecap.test(record.reply)?people[id].name:'舊紀錄';
+  line.textContent='第 '+record.day+' 天 · 你：'+record.input
+   +(record.reply?'\n'+label+'：'+record.reply:'')
+   +(record.narration?'\n旁白：'+record.narration:'');
+  list.append(line);
+ }
 }
 function openPerson(id){
- captureFocus();$('eventChoices')?.remove();$('dialogChoices')?.remove();$('cafeChoices')?.remove();$('shopChoices')?.remove();$('schoolChoices')?.remove();$('parkChoices')?.remove();shopMenuOpen=false;talking=id;history=[];
- const p=people[id];$('dialog').classList.remove('system');clearDialogSceneClasses();$('speaker').textContent=p.name;$('speakerRole').textContent=p.role;
- const lastTalk=Array.isArray(state.npcTalk[id])?state.npcTalk[id].at(-1):null;$('speech').textContent=LUMINA_STORY.npcStoryLine(state,id,p.line)+(lastTalk?`\n我也記得你上次說：「${String(lastTalk.input||'').slice(0,35)}」。`:'');
- const ripple=LUMINA_STORY.townRippleLine(state,id);if(ripple)$('speech').textContent+=`\n\n${ripple}`;
- const confidence=LUMINA_NPC_ACTIONS.confidenceLine(state,id);if(confidence)$('speech').textContent+=`\n\n${confidence}`;
- const previous=LUMINA_ARCS.arcLatest(state,id,state.day+1);if(previous)$('speech').textContent+=`\n\n${previous.day===state.day?'剛才':'上次'}談到「${previous.title}」時，你選擇「${previous.choice}」。${previous.text||'這段談話仍留在彼此心裡。'}`;
- if(state.scene==='cafe'&&state.cafeSpecialDays.includes(state.day))$('speech').textContent+=`\n\n${cafeOrder(state.day).guest}剛收到今日特調。${CAFE_SERVICE_REACTIONS[id]}`;
- $('conversation').replaceChildren();$('talkForm').classList.remove('hidden');$('dialogHelp').textContent='可繼續聊天或追問 · Esc 暫離';$('dialog').classList.remove('hidden');$('dialog').dataset.emotion='neutral';renderDialogueBacklog(id);refreshNpcChoices(id);
- const [x,y]=portraitPositions[id];$('portraitArt').style.setProperty('--portrait-x',x);$('portraitArt').style.setProperty('--portrait-y',y);setModal(true);$('talk').focus()
+ const person=people[id];
+ if(!person)return;
+ const chapter=LUMINA_ARCS.residentConversation(state,id);
+ if(configuredMode==='Gemini'&&chapter){
+  openResidentArc(id);
+  return;
+ }
+ const recap=LUMINA_STORY.npcStoryRecap(state,id,person.name);
+ const previous=LUMINA_ARCS.arcLatest(state,id,state.day+1);
+ const ripple=LUMINA_STORY.townRippleLine(state,id);
+ const confidence=LUMINA_NPC_ACTIONS.confidenceLine(state,id);
+ const cafe=state.scene==='cafe'&&state.cafeSpecialDays.includes(state.day)
+  ?cafeOrder(state.day).guest+'剛收到今日特調。'+CAFE_SERVICE_REACTIONS[id]:'';
+ const narration=[recap?.narration,previous?(previous.title===recap?.title?previous.text:LUMINA_ARCS.arcLead(state,id,state.day+1)):'',
+  ripple,confidence,cafe].filter(Boolean).join('\n\n');
+ const proceed=()=>{
+  const greeting=LUMINA_STORY.npcStoryLine(state,id,person.line);
+  openPlayableDialogue(id,{kind:'chat'},person.name,person.role,greeting);
+  renderDialogueBacklog(id);
+  refreshNpcChoices(id);
+  refreshDialogueMode();
+ };
+ if(narration)showDialoguePrelude(recap?.title||person.name+'的近況',narration,proceed);
+ else proceed();
 }
 function storyButtons(options,onChoose){
  const panel=document.createElement('div');panel.id='eventChoices';panel.className='event-choices';
@@ -438,33 +541,59 @@ function arcTranscript(turns){
  return details;
 }
 function finishResidentArc(id,result,count){
- $('eventChoices')?.remove();$('speech').textContent=result.text;
+ appendConversationLine(id,'narrator',result.text);
  const next=document.createElement('p');next.className='story-next';
- next.textContent=state.day===7?'今晚大家在咖啡館相聚。讀完後按 Esc，點「微光開放夜」。':count>=1&&LUMINA_WEEK.projectStatus(state,id)==='ready'?`讀完按 Esc，可在${scenes[LUMINA_WEEK.projects[id].scene].name}準備「${LUMINA_WEEK.projects[id].title}」。`:'今天的談心已完成。讀完按 Esc。明天再來可以接著聽下一段，今天仍可自由探索。';
- $('conversation').replaceChildren(...(result.turns?[arcTranscript(result.turns)]:[]),next);
- $('dialogHelp').textContent='按 Esc 回到場景';
- $('speakerRole').textContent=`${people[id].name} · ${id==='hao'?'主線談心':'七日故事'} ${count+1} / 7 · 今天已完成`;
- note(`${people[id].name}的故事「${result.title}」：${result.choice}`);save();render();
+ next.textContent=state.day===7?'今晚大家在咖啡館相聚。讀完後按 Esc，點「微光開放夜」。':count>=1&&LUMINA_WEEK.projectStatus(state,id)==='ready'
+  ?'讀完按 Esc，可在'+scenes[LUMINA_WEEK.projects[id].scene].name+'準備「'+LUMINA_WEEK.projects[id].title+'」。'
+  :'今天的談心已完成。明天可以接著聽下一段，今天仍可自由探索。';
+ $('conversation').append(next);
+ $('speakerRole').textContent=people[id].name+' · '+(id==='hao'?'主線談心':'七日故事')+' '+(count+1)+' / 7 · 今天已完成';
+ closeConversation();
+ note(people[id].name+'的故事「'+result.title+'」：'+result.choice);
 }
 function openResidentArc(id){
  if(state.finished||!LUMINA_ARCS.definitions[id]||residentSchedule(state.day)[id]!==state.scene)return;
- const chapter=LUMINA_ARCS.arcFor(state,id);
- if(!chapter){openSystem(`${people[id].name} · 故事回顧`,LUMINA_ARCS.arcRecap(state,id));return}
- openResidentConversation(id);
+ const view=LUMINA_ARCS.residentConversation(state,id);
+ if(!view){openSystem(people[id].name+' · 故事回顧',LUMINA_ARCS.arcRecap(state,id));return}
+ if(view.turn===0){
+  const opening=splitStoryOpening(view.text);
+  showDialoguePrelude(view.title,opening.narration,()=>openResidentConversation(id,opening.opening));
+ }else openResidentConversation(id);
 }
-function openResidentConversation(id){
- const view=LUMINA_ARCS.residentConversation(state,id);if(!view)return;
- const openedDay=state.day;
- openSystem(view.title,view.text);$('speakerRole').textContent=`${people[id].name} · ${id==='hao'?'主線談心':'七日故事'} ${view.chapter} / 7 · 第 ${view.turn+1} / 3 輪`;
- $('dialogHelp').textContent='選擇回應繼續談心 · Esc 暫離，進度會保留';
- const [x,y]=portraitPositions[id];$('portraitArt').style.setProperty('--portrait-x',x);$('portraitArt').style.setProperty('--portrait-y',y);$('dialog').classList.remove('system');
- if(view.history.length)$('conversation').append(arcTranscript(view.history));
- storyButtons(view.choices,index=>{
-  const current=LUMINA_ARCS.residentConversation(state,id);
-  if(state.day!==openedDay||!current||current.chapter!==view.chapter||current.turn!==view.turn)return;
-  const result=LUMINA_ARCS.advanceResidentConversation(state,id,index,view.turn);markMet(id);save();render();
-  if(result.complete)finishResidentArc(id,result,view.chapter-1);else openResidentConversation(id);
- });
+function showArcRound(id,view){
+ liveDialogue.view=view;
+ liveDialogue.proposedChoice=null;
+ $('speakerRole').textContent=people[id].name+' · '+(id==='hao'?'主線談心':'七日故事')
+  +' '+view.chapter+' / 7 · 第 '+(view.turn+1)+' / 3 輪';
+ $('eventChoices')?.remove();
+ storyButtons(view.choices,index=>advanceDialogueArc(id,view,index,view.choices[index].label));
+ refreshDialogueMode();
+}
+function openResidentConversation(id,opening=''){
+ const view=LUMINA_ARCS.residentConversation(state,id);
+ if(!view)return;
+ openPlayableDialogue(id,{kind:'arc',view,day:state.day},people[id].name,'',opening);
+ const exchanges=state.arcDrafts[id]?.exchanges;
+ if(Array.isArray(exchanges)){
+  for(const turn of exchanges.slice(-6)){
+   if(typeof turn?.input==='string'&&typeof turn.reply==='string')appendDialogueExchange(id,turn.input,turn.reply,turn.narration||'');
+  }
+ }else if(view.history.length)$('conversation').append(arcTranscript(view.history));
+ showArcRound(id,view);
+}
+function advanceDialogueArc(id,view,index,input,reply='',emotion='neutral'){
+ const current=LUMINA_ARCS.residentConversation(state,id);
+ if(!liveDialogue||state.day!==liveDialogue.day||!current||current.chapter!==view.chapter||current.turn!==view.turn)return;
+ const previous=state.arcDrafts[id]?.exchanges||[];
+ const result=LUMINA_ARCS.advanceResidentConversation(state,id,index,view.turn);
+ const narration=result.complete?'':result.view.text;
+ showDialogueTurn(id,input,reply,narration,emotion);
+ if(result.complete)finishResidentArc(id,result,view.chapter-1);
+ else{
+  state.arcDrafts[id].exchanges=[...previous.slice(-5),{input,reply,narration}];
+  showArcRound(id,result.view);
+  save();
+ }
 }
 function openWeekProject(id){
  const def=LUMINA_WEEK.projects[id];if(!def||state.finished||state.scene!==def.scene)return;
@@ -499,8 +628,7 @@ function openJoint(id){
   try{const result=LUMINA_JOINT.advance(state,id,index,view.turn,present);save();render();if(result.complete){for(const person of result.people)markMet(person);$('eventChoices')?.remove();$('speech').textContent=result.reply;$('speakerRole').textContent=`${result.people.map(person=>people[person].name).join('與')} · 已完成`;note(`兩位居民在「${result.title}」選擇「${result.choice}」。`)}else openJoint(id)}catch(error){$('speech').textContent=error.message||'現在無法接續這段對話'}
  });
 }
-function finishNpcReply(id){if(talking!==id)return;refreshNpcChoices(id);renderDialogueBacklog(id);$('talkForm').classList.remove('hidden');$('dialogHelp').textContent='可繼續聊天或追問 · Esc 暫離';$('talk')?.focus?.()}
-function close(){talking=null;endingOpen=false;shopMenuOpen=false;setModal(false);$('dialog').classList.add('hidden');$('talk').value='';render();restoreFocus()}
+function close(){talking=null;liveDialogue=null;busy=false;resetPrelude();endingOpen=false;shopMenuOpen=false;setModal(false);$('dialog').classList.add('hidden');$('talk').value='';render();restoreFocus()}
 function cafeWindowText(){
  if(state.cafeSpecialDays.includes(state.day))return `${cafeOrder(state.day).guest}剛喝完今日特調，在窗邊慢慢把杯子放下。${cafeOrder(state.day).finish}`;
  if(state.weekProjects.hao)return LUMINA_WEEK.projects.hao.choices[state.weekProjects.hao.choice].display;
@@ -720,20 +848,167 @@ function interact(o=nearest()){
  let messages={bread:'還有剛出爐的麵包。也許能分享給需要的人。'};openSystem(o.name,messages[o.id]||'你停下來仔細看了看。');tick()
 }
 function enterDialogueMemory(id,reply){state.memoryOwner=id;state.origin=state.scene;state.principles=[...new Set([...state.principles,'存好心'])];state.entries.push({scene:state.scene,x:state.x,y:state.y,door:'memory'});note(`${people[id].name}同意分享人生記憶。`);markMet(id);close();enter('memory');openSystem(LUMINA_MEMORIES[id].title,reply+' 按 Esc 返回場景，再探索三件物品。')}
-function scriptedDialogue(id,input,actionId){const result=LUMINA_NPC_ACTIONS.resolveNpcAction(state,id,actionId);if(result.type==='memory'){if(LUMINA_MEMORIES[id])enterDialogueMemory(id,result.text);else{$('speech').textContent=result.text;finishNpcReply(id);markMet(id);save()}return}const reply=result.text+(result.propagated?' 這份幫助也傳到了另一位居民。':'');history.push({role:'user',content:input},{role:'assistant',content:reply});if(!Array.isArray(state.npcTalk[id]))state.npcTalk[id]=[];state.npcTalk[id].push({day:state.day,input:String(input).slice(0,180),reply:String(reply).slice(0,360)});state.npcTalk[id]=state.npcTalk[id].slice(-12);$('dialog').dataset.emotion=result.type==='action'?'happy':'neutral';$('speech').textContent=reply;const line=document.createElement('p');line.textContent=`你：${input}`;$('conversation').prepend(line);finishNpcReply(id);markMet(id);save();if(result.type==='action')note(`你與${people[id].name}一起「${result.title}」：${result.text}`);else render()}
-function dialogueContext(id){return {scene:state.scene,day:state.day,energy:state.energy,helped:state.helped.includes(id),memory:Array.isArray(state.npcMemory[id])?state.npcMemory[id].slice(-3):[],talk:Array.isArray(state.npcTalk[id])?state.npcTalk[id].slice(-3):[],arc:LUMINA_ARCS.arcLatest(state,id,state.day+1),projects:state.weekProjects?.[id]||null,joint:Object.values(state.jointFlags||{}).filter(record=>record?.people?.includes(id)).slice(-2),gathering:state.gathering?{choice:state.gathering.choice}:null}}
-async function speak(input,actionId=null){const id=talking,p=people[id];if(!p||busy)return;if(state.finished){showEnding();return}
- if(id==='hao'&&state.storyFlags['rain-after']&&!actionId&&/那封信|信寄出|寄信了嗎/.test(input)){
-  const reply=LUMINA_STORY.letterReply(state.storyFlags['rain-after']);$('speech').textContent=reply;history.push({role:'user',content:input},{role:'assistant',content:reply});if(!Array.isArray(state.npcTalk[id]))state.npcTalk[id]=[];state.npcTalk[id].push({day:state.day,input:String(input).slice(0,180),reply:String(reply).slice(0,360)});state.npcTalk[id]=state.npcTalk[id].slice(-12);finishNpcReply(id);markMet(id);save();return
+function appendDialogueExchange(id,input,reply,narration=''){
+ if(archivedRecap.test(reply)){
+  narration=[reply,narration].filter(Boolean).join('\n');
+  reply='';
  }
- const scripted=actionId||LUMINA_NPC_ACTIONS.matchNpcAction(state,id,input);if(scripted){scriptedDialogue(id,input,scripted);return}busy=true;$('speech').textContent='思考中……';let result;try{const response=await fetch('/api/dialogue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({person:id,input,history,context:dialogueContext(id)})});if(!response.ok)throw Error('server');result=await response.json()}catch{result={mode:'離線備援',...(globalThis.LUMINA_OFFLINE?globalThis.LUMINA_OFFLINE(input):{intent:'talk',emotion:'neutral',reply:'連線中斷了，但我仍願意聽你說。'})}}finally{busy=false}if(talking!==id)return;setMode(result.mode);$('dialog').dataset.emotion=result.emotion;let reply=result.mode==='離線備援'&&result.intent!=='harm'?LUMINA_STORY.npcRememberedReply(state,id,input,result.reply):result.reply;
-  if(result.intent==='memory'&&LUMINA_MEMORIES[id]){markMet(id);enterDialogueMemory(id,reply);return}
-  let acted=false;
-  if(result.intent==='help'){
-    if(state.npcActionFlags?.[id])reply+=' 這件事我們已經一起做過了，今天先把心力留給別人。';
-    else{const action=LUMINA_NPC_ACTIONS.resolveNpcAction(state,id,'help');if(action.type==='action'){reply+=` ${action.text}${action.propagated?' 這份幫助也傳到了另一位居民。':''}`;note(`你與${people[id].name}一起「${action.title}」：${action.text}`);acted=true}else reply+=` ${action.text}`}
+ history.push({role:'user',content:input});
+ if(reply)history.push({role:'assistant',content:reply});
+ history=history.slice(-16);
+ appendConversationLine(id,'user',input);
+ appendConversationLine(id,'assistant',reply);
+ appendConversationLine(id,'narrator',narration);
+ return {reply,narration};
+}
+function showDialogueTurn(id,input,reply,narration,emotion){
+ const recorded=appendDialogueExchange(id,input,reply,narration);
+ if(!Array.isArray(state.npcTalk[id]))state.npcTalk[id]=[];
+ state.npcTalk[id].push({day:state.day,input:input.slice(0,180),reply:recorded.reply.slice(0,360),narration:recorded.narration.slice(0,900)});
+ state.npcTalk[id]=state.npcTalk[id].slice(-12);
+ $('dialog').dataset.emotion=emotion;
+ if(liveDialogue?.kind==='chat')renderDialogueBacklog(id);
+ markMet(id);
+ save();
+ render();
+}
+function scriptedDialogue(id,input,actionId){
+ const result=LUMINA_NPC_ACTIONS.resolveNpcAction(state,id,actionId);
+ if(result.type==='memory'&&LUMINA_MEMORIES[id]){
+  enterDialogueMemory(id,result.text);
+  return;
+ }
+ const acted=result.type==='action';
+ const line=acted?LUMINA_NPC_ACTIONS.actionMemoryLine(id,result.success):result.text;
+ const narration=acted?result.text+(result.propagated?' 這份幫助也傳到了另一位居民。':''):result.narration||'';
+ showDialogueTurn(id,input,line,narration,acted?'happy':'neutral');
+ if(acted){
+  closeConversation();
+  note('你與'+people[id].name+'一起「'+result.title+'」：'+result.text);
+ }else{
+  refreshNpcChoices(id);
+  refreshDialogueMode();
+ }
+}
+function dialogueContext(id,session,input){
+ const event=session.event,view=session.view,action=LUMINA_NPC_ACTIONS.definitions[id];
+ const options=event?event.choices.map(([label,,cost])=>({label,cost})):view?view.choices:
+  action&&!state.npcActionFlags[id]?[{label:action.label,cost:action.energy}]:[];
+ const letterReply=id==='hao'&&state.storyFlags['rain-after']?LUMINA_STORY.letterReply(state.storyFlags['rain-after']):'';
+ const facts=[
+  letterReply,
+  LUMINA_ARCS.arcLatest(state,id,state.day+1)?.text,
+  state.weekProjects?.[id]&&LUMINA_WEEK.projects[id]?.choices[state.weekProjects[id].choice]?.display,
+  ...Object.values(state.jointFlags||{}).filter(record=>record?.people?.includes(id)).slice(-2).map(record=>record.outcome)
+ ].filter(Boolean).join('\n');
+ return {
+  scene:state.scene,day:state.day,energy:state.energy,helped:state.helped.includes(id),
+  memory:Array.isArray(state.npcMemory[id])?state.npcMemory[id].slice(-3):[],
+  talk:Array.isArray(state.npcTalk[id])?state.npcTalk[id].filter(record=>Object.hasOwn(record,'narration')).slice(-3):[],
+  arc:LUMINA_ARCS.arcLatest(state,id,state.day+1),projects:state.weekProjects?.[id]||null,
+  joint:Object.values(state.jointFlags||{}).filter(record=>record?.people?.includes(id)).slice(-2),
+  gathering:state.gathering?{choice:state.gathering.choice}:null,
+  topicKind:session.kind==='chat'?(options.length?'action':'chat'):session.kind,
+  choiceCount:options.length,choiceContext:options.length?[event?.description||view?.text||action.title,
+   ...options.map(({label,cost},index)=>index+'＝'+label+(cost>state.energy?'（體力不足）':''))].join('\n'):'',
+  offeredChoice:session.proposedChoice,disconnectedTurns:session.offTopic,narrativeBeat:view?.text||'',
+  rememberedReply:LUMINA_STORY.npcRememberedReply(state,id,input,''),facts,letterReply,
+ };
+}
+async function speak(input,actionId=null){
+ const id=talking,session=liveDialogue;
+ if(!people[id]||!session||session.ended||busy)return;
+ if(state.finished){showEnding();return}
+ if(actionId&&session.kind==='chat'){
+  scriptedDialogue(id,input,actionId);
+  return;
+ }
+ const context=dialogueContext(id,session,input);
+ const source=state;
+ busy=true;
+ $('dialogHelp').textContent='思考中…… · Esc 暫離';
+ const fallback=LUMINA_CONVERSATION.offlineReply(id,input,{
+  ...context,facts:context.letterReply,arc:session.kind==='arc',topicTitle:session.view?.title||session.event?.title,topicId:session.event?.id
+ });
+ let result=fallback;
+ try{
+  const mode=await dialogueModeReady;
+  if(liveDialogue!==session)return;
+  if(mode!=='離線備援'){
+   const response=await fetch('/api/dialogue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({person:id,input,history,context})});
+   if(response.ok){
+    const live=await response.json();
+    result=live.mode==='離線備援'?{...fallback,unavailable:true}:live;
+   }else result={...fallback,unavailable:true};
   }
-  history.push({role:'user',content:input},{role:'assistant',content:reply});if(!Array.isArray(state.npcTalk[id]))state.npcTalk[id]=[];state.npcTalk[id].push({day:state.day,input:String(input).slice(0,180),reply:String(reply).slice(0,360)});state.npcTalk[id]=state.npcTalk[id].slice(-12);$('speech').textContent=reply;const line=document.createElement('p');line.textContent=`你：${input}`;$('conversation').prepend(line);finishNpcReply(id);markMet(id);tick(acted?0:1);save();render()}
+ }catch{
+  result={...fallback,unavailable:true};
+ }finally{
+  if(liveDialogue===session)busy=false;
+ }
+ if(liveDialogue!==session||state!==source)return;
+ const plain=input.replace(/[，,。！!\s]/g,'');
+ const question=/[?？]$|(?:嗎|呢)[。！!]*$|^(?:要不要|能不能|可不可以|是不是|如果)/.test(input);
+ const accepted=/^(?:ok|好啊?|好的|行|對|可以|那就這樣|(?:ok|好)?(?:交給我|我來(?:幫你)?)(?:吧)?)$/i.test(plain);
+ const declined=/^(?:不|不要|先不要|算了|等等|我想想|不是|不對)$/.test(plain);
+ const farewell=/^(?:那?我)?(?:先走了|先去忙了|先告辭|晚點再聊|下次再聊|回頭見|再見|拜拜)[吧了]?$/.test(plain);
+ let choice=null;
+ if(declined&&session.proposedChoice!==null)session.proposedChoice=null;
+ else if(!question&&!farewell&&fallback.intent!=='harm'&&['talk','help'].includes(result.intent)){
+  if(accepted&&session.proposedChoice!==null)choice=session.proposedChoice;
+  else if(Number.isInteger(result.proposedChoice)&&result.proposedChoice>=0&&result.proposedChoice<context.choiceCount)choice=result.proposedChoice;
+  else if(result.mode!=='Gemini'){
+   const options=session.event?.choices.map(([label])=>({label}))||session.view?.choices||
+    (context.choiceCount?[LUMINA_NPC_ACTIONS.definitions[id]]:[]);
+   choice=LUMINA_CONVERSATION.choiceIndex(input,{options});
+   if(!options[choice])choice=null;
+  }
+ }
+ if(choice!==null&&session.kind==='event'){
+  const cost=session.event.choices[choice][2];
+  if(state.energy>=cost){
+   settleStoryEvent(id,session.event,choice,input);
+   return;
+  }
+  result={...result,reply:'這個做法需要 '+cost+' 點體力。先休息一下吧。',closeReason:null};
+ }
+ LUMINA_CONVERSATION.recordCredit(state,id,input,result,result.mode);
+ if(choice!==null&&session.kind==='arc'){
+  const reply=result.mode==='Gemini'&&result.proposedChoice===choice?result.reply:'';
+  advanceDialogueArc(id,session.view,choice,input,reply,result.emotion);
+  return;
+ }
+ if(choice!==null&&session.kind==='chat'){
+  scriptedDialogue(id,input,'help');
+  return;
+ }
+ const memoryRequest=/把.*往事|想.{0,12}(?:聽|聊|看).{0,12}(?:往事|過去|回憶|記憶)|(?:願意|可以|能不能).{0,12}(?:聊|分享|看看).{0,12}(?:往事|過去|回憶|記憶)/.test(input);
+ if(result.intent==='memory'&&LUMINA_MEMORIES[id]&&memoryRequest&&!/不想|不要|不用/.test(input)){
+  enterDialogueMemory(id,result.reply);
+  return;
+ }
+ if(Number.isInteger(result.offeredChoice)&&result.offeredChoice>=0&&result.offeredChoice<context.choiceCount)session.proposedChoice=result.offeredChoice;
+ if(result.relevance==='unrelated'){
+  session.proposedChoice=null;
+  session.offTopic++;
+ }else session.offTopic=0;
+ const ended=farewell||result.closeReason==='farewell'||session.offTopic>=3||
+  (session.offTopic>=2&&result.closeReason==='off_topic')||
+  (result.closeReason==='goal'&&!question&&session.proposedChoice===null&&result.relevance==='related');
+ const reply=ended&&(farewell||session.offTopic>=3)&&!result.closeReason
+  ?LUMINA_CONVERSATION.farewells[id]:result.reply||'嗯，我在聽。';
+ showDialogueTurn(id,input,reply,'',result.emotion);
+ if(session.kind==='arc'&&state.arcDrafts[id]){
+  const draft=state.arcDrafts[id];
+  draft.exchanges=[...(draft.exchanges||[]).slice(-5),{input,reply,narration:''}];
+  save();
+ }
+ if(ended)closeConversation();
+ else{
+  refreshDialogueMode();
+  if(result.unavailable)$('dialogHelp').textContent='AI 連線暫時中斷 · 可繼續輸入或按 Esc 離開';
+ }
+}
 document.addEventListener('keydown',e=>{if($('gameScreen').hidden||gameOverlayOpen())return;if(e.key==='Escape'){if(talking)close();return}if(talking&&e.key==='Tab'&&$('dialog').querySelectorAll){const items=[...$('dialog').querySelectorAll('button,input,summary')].filter(el=>!el.disabled&&!el.closest('.hidden')&&!el.closest('[hidden]'));if(items.length){const first=items[0],last=items.at(-1),active=document.activeElement,inside=$('dialog').contains?.(active)??false;if(!inside){e.preventDefault();(e.shiftKey?last:first).focus()}else if(e.shiftKey&&active===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&active===last){e.preventDefault();first.focus()}}return}if(talking||['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return;const k=e.key.toLowerCase();if('wasd'.includes(k)||e.key.startsWith('Arrow')){keys.add(k);e.preventDefault()}if(state.scene!=='town'&&/^[1-9]$/.test(k)){const o=objects()[Number(k)-1];if(o)interact(o)}if(k==='e')interact()});document.addEventListener('keyup',e=>{keys.delete(e.key.toLowerCase());save()});
 window.addEventListener?.('blur',()=>{keys.clear();save()});
 function loop(t){

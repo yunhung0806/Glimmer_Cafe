@@ -55,3 +55,9 @@ test('a successful park gathering never claims the old bench was repaired',()=>{
  assert.equal(result.id,'garden');
  assert.doesNotMatch(`${result.text}\n${result.epilogues.join('\n')}`,/修好的長椅|修好[的了]長椅/);
 });
+test('unfinished first acts keep their unresolved follow-ups out of the epilogue',()=>{
+ const ending=endings.storyEnding({storyFlags:{bench:{success:true},neighbors:{success:true}}});
+ assert.match(ending.epilogues.join(' '),/小聚還沒有發生/);
+ assert.match(ending.epilogues.join(' '),/等待第一張回覆/);
+ assert.doesNotMatch(ending.epilogues.join(' '),/重新迎來居民|店成了居民願意開口的地方/);
+});

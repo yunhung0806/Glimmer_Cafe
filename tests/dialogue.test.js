@@ -26,3 +26,8 @@ test('offline actions remain narrative only and share the browser rules',async()
     assert.equal(safe.reply.length>0,true);
   }finally{if(previous===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=previous}
 });
+test('AI conversation receives bounded factual arc, joint, and gathering context',async()=>{
+ const previousKey=process.env.OPENAI_API_KEY,previousFetch=globalThis.fetch;let sent;
+ process.env.OPENAI_API_KEY='test-key';globalThis.fetch=async(_url,options)=>{sent=JSON.parse(options.body);return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({reply:'我會先問她的意思。',intent:'talk',emotion:'neutral'})}}]})}};
+ try{const result=await resolveDialogue({person:'mei',input:'上次怎麼樣？',context:{arc:{title:'街角故事',success:false},joint:[{title:'街角的求助便條',success:false,outcome:'便條仍在抽屜裡'}],gathering:{choice:1}}});assert.equal(result.mode,'AI');const prompt=sent.messages.at(-1).content;assert.match(prompt,/街角的求助便條/);assert.match(prompt,/便條仍在抽屜裡/);assert.match(sent.messages[0].content,/失敗與選擇不介入/)}finally{if(previousKey===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=previousKey;globalThis.fetch=previousFetch}
+});

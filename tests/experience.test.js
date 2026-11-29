@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+function setup(){
+ const context={LUMINA_ARCS:{arcCount:(state,id)=>state.counts[id]||0}};context.window=context;vm.createContext(context);
+ for(const file of ['src/interiors.js','src/joint-stories.js'])vm.runInContext(fs.readFileSync(new URL(`../${file}`,import.meta.url),'utf8'),context,{filename:file});
+ const state={day:7,scene:'cafe',finished:false,gathering:null,counts:{hao:2,ning:2,yu:2,an:2,mei:2,gran:2},jointFlags:{},jointDrafts:{},events:[],eventSerial:0,npcMemory:{},links:[],principles:[],kindness:0,community:0,energy:100,time:9};
+ return {interiors:context.LUMINA_INTERIORS,joint:context.LUMINA_JOINT,state};
+}
+
+test('all interiors have traversable floors, meaningful collision, and sliding movement',()=>{
+ const {interiors}=setup();for(const scene of ['cafe','school','bakery','shop','park','memory']){
+  assert.equal(interiors.canWalk(scene,15,75),true,`${scene} entrance`);
+  assert.equal(interiors.canWalk(scene,1,75),false,`${scene} wall`);
+  assert.equal(interiors.canWalk(scene,50,75),true,`${scene} main aisle`);
+ }
+ assert.equal(interiors.canWalk('cafe',80,25),false);
+ assert.equal(interiors.canWalk('park',80,53),false);
+ const [x,y]=interiors.move('cafe',76.5,25,1,1,.05);assert.equal(x,76.5);assert.ok(y>25);
+});
+
+test('five distinct pair scenes unlock only when residents meet and have talked',()=>{
+ const {joint,state}=setup();assert.equal(joint.candidates(state,Object.keys(state.counts)).length,5);
+ for(const [id,story] of Object.entries(joint.stories)){
+  state.day=story.day;
+  assert.equal(joint.view(state,id,story.people).choices.length,3);
+  state.day=story.day-1;assert.equal(joint.available(state,id,story.people),false);
+  state.day=story.day;assert.equal(joint.available(state,id,story.people),true);
+  assert.equal(joint.available(state,id,[story.people[0]]),false);
+  state.counts[story.people[1]]=1;assert.equal(joint.available(state,id,story.people),false);state.counts[story.people[1]]=2;
+ }
+});
+
+test('a pair discussion resumes after serialization and carries success into both memories',()=>{
+ const {joint,state}=setup(),id='hao-ning',present=['hao','ning'];state.day=4;
+ const first=joint.advance(state,id,1,0,present);assert.equal(first.complete,false);assert.equal(state.events.length,0);
+ const resumed=JSON.parse(JSON.stringify(state));assert.equal(joint.view(resumed,id,present).turn,1);
+ const result=joint.advance(resumed,id,0,1,present,.1);assert.equal(result.success,true);
+ assert.equal(resumed.jointFlags[id].first,joint.stories[id].first[1][0]);
+ assert.match(resumed.npcMemory.hao.at(-1).outcome,/窗邊/);
+ assert.equal(resumed.npcMemory.ning.at(-1).outcome,resumed.npcMemory.hao.at(-1).outcome);
+ assert.equal(resumed.community,1);assert.equal(resumed.links.length,3);
+ assert.equal(joint.view(resumed,id,present),null);
+ assert.throws(()=>joint.advance(resumed,id,0,1,present));
+});
+
+test('failed and declined pair actions keep factual outcomes and do not invent mutual aid',()=>{
+ const {joint,state}=setup();state.day=5;
+ joint.advance(state,'hao-an',0,0,['hao','an']);joint.advance(state,'hao-an',1,1,['hao','an'],.9);
+ assert.equal(state.jointFlags['hao-an'].success,false);assert.equal(state.community,0);
+ assert.match(state.jointFlags['hao-an'].outcome,/安全確認/);
+ state.day=7;joint.advance(state,'yu-gran',0,0,['yu','gran']);joint.advance(state,'yu-gran',2,1,['yu','gran'],.1);
+ assert.equal(state.jointFlags['yu-gran'].acted,false);assert.equal(state.kindness,1);
+ assert.equal(state.links.filter(link=>link.origin==='event-2').length,0);
+ assert.match(joint.recap(state).join('\n'),/自己試做/);
+ state.gathering={choice:0};assert.equal(joint.candidates(state,Object.keys(state.counts)).length,0);
+});
+test('damaged or stale shared-conversation drafts cannot skip a turn or block a route',()=>{
+ const {joint,state}=setup();state.jointFlags=['broken'];state.jointDrafts={'hao-ning':{day:7,first:99},unknown:{day:7,first:0}};joint.ensure(state);
+ assert.equal(Object.keys(state.jointFlags).length,0);assert.equal(Object.keys(state.jointDrafts).length,0);
+ assert.equal(joint.view(state,'hao-ning',['hao','ning']).turn,0);
+ assert.throws(()=>joint.advance(state,'hao-ning',0,1,['hao','ning']));
+});

@@ -5,7 +5,7 @@ const ATLAS_PEOPLE={hao:'許浩',ning:'子寧',yu:'雨柔',an:'陳安',mei:'美�
 const atlasText=(value,max=360)=>typeof value==='string'?value.slice(0,max):'';
 function atlasRead(storage){
  try{const raw=JSON.parse(storage.getItem(ATLAS_KEY)||'[]');if(!Array.isArray(raw))return [];
-  return raw.slice(-ATLAS_LIMIT).filter(item=>item&&typeof item==='object'&&typeof item.id==='string'&&typeof item.title==='string'&&typeof item.choice==='string').map(item=>({id:atlasText(item.id,64),title:atlasText(item.title,100),scene:atlasText(item.scene,20),owner:atlasText(item.owner,20),choice:atlasText(item.choice,240),outcome:atlasText(item.outcome),success:item.success===true,day:Number.isInteger(item.day)?Math.min(7,Math.max(1,item.day)):1,kind:atlasText(item.kind,16)}));
+  return raw.slice(-ATLAS_LIMIT).filter(item=>item&&typeof item==='object'&&typeof item.id==='string'&&typeof item.title==='string'&&typeof item.choice==='string').map(item=>({id:atlasText(item.id,64),title:atlasText(item.title,100),scene:atlasText(item.scene,20),owner:atlasText(item.owner,20),partner:atlasText(item.partner,20),choice:atlasText(item.choice,240),outcome:atlasText(item.outcome),success:item.success===true,day:Number.isInteger(item.day)?Math.min(7,Math.max(1,item.day)):1,kind:atlasText(item.kind,16)}));
  }catch{return []}
 }
 function atlasCapture(state,storage){
@@ -24,6 +24,7 @@ function atlasCapture(state,storage){
   const record=state.npcActionFlags?.[`confidence-${owner}`],def=globalThis.LUMINA_NPC_ACTIONS?.confidences[owner];
   if(record&&def)add({id:`confidence-${owner}`,title:`${ATLAS_PEOPLE[owner]}願意說出的心事`,scene:'',owner,choice:def.label,outcome:atlasText(def.reply),success:true,day:record.day,kind:'confidence'});
  }
+ for(const [id,record] of Object.entries(state.jointFlags||{}))if(globalThis.LUMINA_JOINT?.stories[id]&&record&&typeof record.choice==='string'&&Number.isInteger(record.day)&&record.day>=1&&record.day<=7)add({id:`joint-${id}`,title:record.title,scene:'cafe',owner:record.people?.[0]||'',partner:record.people?.[1]||'',choice:record.choice,outcome:atlasText(record.outcome),success:record.success===true,day:record.day,kind:'joint'});
  const saved=entries.slice(-ATLAS_LIMIT);
  try{storage.setItem(ATLAS_KEY,JSON.stringify(saved))}catch{}
  return saved;

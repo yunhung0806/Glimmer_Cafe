@@ -290,6 +290,14 @@ kbd { font: inherit; color: #e5c695; margin-inline-start: 3px; }
 .story-list details { margin: 6px 0; }
 .story-list details p { margin-left: 7px; }
 .atlas-note { margin: 5px 0; line-height: 1.5; }
+.story-board-row { margin: 5px 0 5px 8px; }
+.story-board-row button { width: 100%; padding: 6px 8px; text-align: left; font-size: .77rem; line-height: 1.4; }
+.story-board-row button:disabled { color: var(--ui-gold); opacity: .85; cursor: default; }
+.atlas-filter-label { display: block; margin: 8px 0 4px; color: var(--ui-ink); }
+.atlas-filter { width: 100%; padding: 7px; border: 1px solid var(--ui-line); border-radius: 6px; color: var(--ui-ink); background: var(--ui-panel); }
+.backup-import { display: block; width: fit-content; margin-top: 8px; color: var(--ui-gold); cursor: pointer; text-decoration: underline; }
+#importSave { width: 100%; max-width: 100%; margin-top: 4px; font-size: .74rem; }
+#backupStatus, #storyBoardStatus { margin: 6px 0; color: var(--ui-gold); line-height: 1.5; }
 .arc-transcript { margin-block: 12px; padding: 10px 12px; border: 1px solid #b9976355; border-radius: 8px; }
 .arc-transcript summary { cursor: pointer; color: #ead2a6; font-size: .85rem; }
 .arc-transcript p { white-space: pre-line; line-height: 1.75; font-size: .85rem; }

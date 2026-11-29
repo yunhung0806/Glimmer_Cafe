@@ -8,7 +8,7 @@ class Element{
   append(...items){this.children.push(...items);this.childNodes=this.children}
   prepend(...items){this.children.unshift(...items);this.childNodes=this.children}
   replaceChildren(...items){this.children=[...items];this.childNodes=this.children}
-  before(){}after(){}remove(){}setAttribute(){}focus(){}
+  before(){}after(){}remove(){}setAttribute(){}focus(){}click(){this.onclick?.()}
   showModal(){this.open=true}
   close(){this.open=false}
 }
@@ -20,9 +20,9 @@ function boot(options={}){
   ids.get('gameScreen').hidden=true;
   const controls=new Element(),aside=new Element(),document={getElementById:id=>ids.get(id)||elements.find(e=>e.id===id)||null,createElement:tag=>{const e=new Element(tag);elements.push(e);return e},createElementNS:(_,tag)=>{const e=new Element(tag);elements.push(e);return e},querySelector:selector=>selector==='.controls'?controls:selector==='aside'?aside:null,addEventListener(type,handler){if(type==='keydown')keyHandlers.push(handler)}};
   const data=options.storage||new Map(),fetchImpl=options.fetch||(async path=>({json:async()=>path==='/api/config'?{mode:'離線備援'}:{mode:'離線備援',intent:'talk',emotion:'neutral',reply:'我聽見了。'}}));
-  const context={document,location:{search:options.search??'?test=1'},URLSearchParams,localStorage:{getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value)},fetch:fetchImpl,requestAnimationFrame(){},confirm:()=>true};
+  const context={document,location:{search:options.search??'?test=1',reload(){this.reloaded=(this.reloaded||0)+1}},URLSearchParams,URL:{createObjectURL:()=> 'blob:backup',revokeObjectURL(){}},Blob,setTimeout:callback=>callback(),localStorage:{getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)},fetch:fetchImpl,requestAnimationFrame(){},confirm:()=>true};
   context.window=context;vm.createContext(context);
-  for(const file of ['src/world.js','src/life-events.js','src/story.js','src/arcs.js','src/week.js','src/npc-actions.js','src/endings.js','src/atlas.js','src/offline.js','src/tilemap.js','game.js'])vm.runInContext(fs.readFileSync(new URL(`../${file}`,import.meta.url),'utf8'),context,{filename:file});
+  for(const file of ['src/world.js','src/life-events.js','src/story.js','src/arcs.js','src/week.js','src/npc-actions.js','src/endings.js','src/atlas.js','src/save-tools.js','src/offline.js','src/tilemap.js','game.js'])vm.runInContext(fs.readFileSync(new URL(`../${file}`,import.meta.url),'utf8'),context,{filename:file});
   function pressKey(key,options={}){
     const event={key,target:ids.get('map'),preventDefault(){this.defaultPrevented=true},...options};
     for(const handler of keyHandlers)handler(event);
@@ -39,6 +39,67 @@ test('game boots, shows a story marker, and records an NPC memory through the sc
   assert.equal(vm.runInContext("state.npcMemory.hao[0].title",context),'雨天借傘');
   assert.equal(ids.has('journal'),false);
   assert.equal(ids.has('principles'),false);
+});
+test('the seven-day map and event board let the player follow a different cafe story',()=>{
+ const storage=new Map(),{context,ids}=boot({storage});
+ assert.equal(ids.get('storyWeekMap').children.length,7);
+ assert.match(ids.get('storyWeekMap').children[6].textContent,/許浩在微光咖啡館.*周奶奶在微光咖啡館/);
+ const cafe=ids.get('storyBoard').children[1],choice=cafe.children.find(row=>row.children?.[0]?.textContent?.includes('客人失眠'));cafe.open=true;
+ assert.ok(choice);choice.children[0].onclick();
+ assert.equal(vm.runInContext("state.storyOffer['1-cafe']",context),'life-26');
+ assert.equal(ids.get('storyBoard').children[1].open,true);
+ vm.runInContext("enter('cafe')",context);
+ assert.equal(vm.runInContext("objects().find(object=>object.id==='scene-event').eventId",context),'life-26');
+ const loaded=boot({storage});vm.runInContext("enter('cafe')",loaded.context);
+ assert.equal(vm.runInContext("objects().find(object=>object.id==='scene-event').eventId",loaded.context),'life-26');
+});
+test('all 34 event pairs can be reached with the actual resident schedule',()=>{
+ const {context}=boot();
+ const missing=vm.runInContext(`(()=>{const defs=LUMINA_STORY.storyDefinitions(),missing=[];
+  for(const root of Object.values(defs).filter(event=>!event.after&&defs[event.id+'-after'])){
+   let reachable=false;
+   for(let day=1;day<7&&!reachable;day++){
+    const first={day,events:[],storyFlags:{},storyOffer:{}},present=Object.entries(residentSchedule(day)).filter(([,scene])=>scene===root.scene).map(([id])=>id);
+    if(!LUMINA_STORY.storyCandidates(first,root.scene,present).some(event=>event.id===root.id))continue;
+    for(let later=day+1;later<=7;later++){
+     const second={day:later,events:[],storyFlags:{[root.id]:{day,choice:root.choices[0][0],success:true,kind:true}},storyOffer:{}},here=Object.entries(residentSchedule(later)).filter(([,scene])=>scene===root.scene).map(([id])=>id);
+     if(LUMINA_STORY.storyCandidates(second,root.scene,here).some(event=>event.id===root.id+'-after')){reachable=true;break}
+    }
+   }
+   if(!reachable)missing.push(root.id)
+  }
+  return missing})()`,context);
+ assert.equal(missing.length,0,`unreachable event pairs: ${missing.join(', ')}`);
+});
+test('the atlas filter shows only a selected resident and leaves progress intact',()=>{
+ const {context,ids}=boot();
+ vm.runInContext("enter('cafe');LUMINA_STORY.resolveStoryChoice(state,'rain',0,.1,.9);save();render()",context);
+ assert.match(ids.get('atlasCount').textContent,/1 \/ 68/);
+ ids.get('atlasFilter').value='an';ids.get('atlasFilter').onchange();
+ assert.match(ids.get('storyAtlas').children[0].textContent,/顯示 0 個/);
+ ids.get('atlasFilter').value='hao';ids.get('atlasFilter').onchange();
+ assert.match(ids.get('storyAtlas').children[0].textContent,/顯示 1 個/);
+ assert.match(ids.get('atlasCount').textContent,/1 \/ 68/);
+});
+test('backup export and import reject damage and only replace progress after confirmation',async()=>{
+ const storage=new Map(),{context,ids,elements}=boot({storage});
+ vm.runInContext("enter('cafe');LUMINA_STORY.resolveStoryChoice(state,'rain',0,.1,.9);save()",context);
+ ids.get('exportSave').onclick();
+ assert.match(ids.get('backupStatus').textContent,/已下載/);
+ assert.match(elements.find(element=>element.tagName==='A').download,/lumina-cafe-day-1.json/);
+ const backup=vm.runInContext('LUMINA_SAVE_TOOLS.createBackup(state,LUMINA_ATLAS.read(localStorage))',context);
+ vm.runInContext('restartGame()',context);
+ const input=ids.get('importSave'),file=text=>({size:text.length,text:async()=>text});
+ await input.onchange({target:{files:[file('{')],value:''}});
+ assert.match(ids.get('backupStatus').textContent,/不是有效的 JSON/);
+ assert.equal(JSON.parse(storage.get('lumina-cafe-v2')).storyFlags.rain,undefined);
+ context.confirm=()=>false;
+ await input.onchange({target:{files:[file(backup)],value:''}});
+ assert.equal(JSON.parse(storage.get('lumina-cafe-v2')).storyFlags.rain,undefined);
+ context.confirm=()=>true;
+ await input.onchange({target:{files:[file(backup)],value:''}});
+ assert.equal(JSON.parse(storage.get('lumina-cafe-v2')).storyFlags.rain.success,true);
+ assert.equal(context.location.reloaded,1);
 });
 test('Chen An can share a memory and the clue survives reload',()=>{
  const storage=new Map(),{context,ids}=boot({storage});
@@ -164,6 +225,30 @@ test('three resident stories play through seven days, projects, a gathering, and
  assert.equal(vm.runInContext('state.gathering.choice',loaded.context),1);
  assert.equal(vm.runInContext("LUMINA_ARCS.arcCount(state,'hao')",loaded.context),7);
  assert.match(vm.runInContext('state.ending.epilogues.join("\\n")',loaded.context),/匿名提示卡/);
+});
+test('a full six-resident week keeps every chapter, follow-up, project, and ending across a midweek reload',()=>{
+ const storage=new Map(),residents=['hao','ning','yu','an','mei','gran'];let run=boot({storage});
+ for(let day=1;day<=7;day++){
+  for(const id of residents){
+   vm.runInContext(`state.scene=residentSchedule(state.day)['${id}'];save()`,run.context);
+   for(let turn=0;turn<3;turn++){
+    vm.runInContext(`LUMINA_ARCS.advanceResidentConversation(state,'${id}',0,${turn},.1,.9);save()`,run.context);
+    if(day===3&&id==='ning'&&turn===0){run=boot({storage});assert.equal(vm.runInContext('state.arcDrafts.ning.choices.length',run.context),1)}
+   }
+  }
+  if(day===1)vm.runInContext("state.scene='cafe';LUMINA_STORY.resolveStoryChoice(state,'rain',0,.1,.9);save()",run.context);
+  if(day===2)vm.runInContext("state.scene='cafe';LUMINA_STORY.resolveStoryChoice(state,'rain-after',0,.1,.9);save()",run.context);
+  if(day===3){for(const id of residents)vm.runInContext(`state.scene=LUMINA_WEEK.projects['${id}'].scene;LUMINA_WEEK.resolveProject(state,'${id}',0);save()`,run.context)}
+  if(day<7)vm.runInContext('nextDay()',run.context);
+ }
+ vm.runInContext("state.scene='cafe';LUMINA_WEEK.resolveGathering(state,0);save();nextDay()",run.context);
+ const loaded=boot({storage});
+ assert.equal(vm.runInContext('state.finished',loaded.context),true);
+ assert.equal(vm.runInContext('Object.keys(state.weekProjects).length',loaded.context),6);
+ assert.equal(vm.runInContext("state.storyFlags['rain-after'].success",loaded.context),true);
+ for(const id of residents)assert.equal(vm.runInContext(`LUMINA_ARCS.arcCount(state,'${id}')`,loaded.context),7);
+ assert.ok(vm.runInContext('LUMINA_ATLAS.read(localStorage).length',loaded.context)>=44);
+ assert.match(vm.runInContext('state.ending.epilogues.join("\\n")',loaded.context),/微光開放夜/);
 });
 
 test('all six projects are reachable, saved, and read at the gathering and ending',()=>{

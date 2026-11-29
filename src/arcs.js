@@ -387,6 +387,8 @@ function arcFor(state,id){
  if(project&&globalThis.LUMINA_WEEK&&index>=4)text+=`\n\n${LUMINA_WEEK.projects[id].choices[project.choice].display}${id==='hao'?'他':'她'}仍知道第七天可以選擇帶什麼來。`;
  const confidence=state.npcActionFlags?.[`confidence-${id}`],last=arcLatest(state,id,state.day+1);
  if(confidence?.day<state.day&&(!last||last.day<=confidence.day))text+=`\n\n${globalThis.LUMINA_NPC_ACTIONS?.confidences[id]?.next||''}`;
+ const recentEvent=(state.events||[]).filter(event=>event?.owner===id&&event.choice&&event.outcome&&event.day<state.day&&!event.arc&&!event.npcAction).sort((a,b)=>b.day-a.day).at(0);
+ if(recentEvent&&(!last||last.day<=recentEvent.day))text+=`\n\n「${recentEvent.title}」後來留下這個結果：${recentEvent.outcome}`;
  return {...chapter,choices,text,theme:def.theme};
 }
 function arcPrompt(state,id){const status=arcStatus(state,id);if(status==='ready')return `${state.arcDrafts[id]?'接著聊':'聊聊這幾天'}：${arcFor(state,id).title}`;if(status==='done-today')return '今天的故事先放在心上';if(status==='complete')return '回望這七天';return '過幾天再聊這段'}

@@ -31,6 +31,31 @@ test('all authored life situations have choices and later outcomes',()=>{
   assert.equal(generic.length,29);
   for(const id of generic){assert.equal(definitions[id].choices.length,3);assert.ok(definitions[`${id}-after`])}
 });
+test('every authored follow-up names the saved choice and its real result',()=>{
+ const definitions=story.storyDefinitions(),roots=Object.values(definitions).filter(event=>!event.after&&definitions[`${event.id}-after`]);
+ assert.equal(roots.length,34);
+ for(const root of roots)for(const [choice,roll] of [[0,.1],[1,.9],[2,.1]]){
+  const state=fresh();state.scene=root.scene;
+  story.resolveStoryChoice(state,root.id,choice,roll,.9);
+  const record=state.events.find(event=>event.title===root.title&&event.choice===root.choices[choice][0]);
+  state.day=2;
+  const next=story.storyEvent(state,`${root.id}-after`).description;
+  assert.ok(next.includes(root.choices[choice][0]),`${root.id} should remember choice ${choice}`);
+  if(record.outcome)assert.ok(next.includes(record.outcome),`${root.id} should remember the actual result`);
+ }
+});
+test('the daily event board can pin any available story without consuming its slot',()=>{
+ const state=fresh(),all=story.storyCandidates(state,'cafe',['hao']);
+ assert.ok(all.some(event=>event.id==='rain'));
+ assert.ok(all.some(event=>event.id==='life-26'));
+ story.selectStoryOffer(state,'cafe','life-26',['hao']);
+ assert.equal(story.storyOffer(state,'cafe',['hao']).id,'life-26');
+ assert.throws(()=>story.selectStoryOffer(state,'park','rain',['an']));
+ story.resolveStoryChoice(state,'life-26',2,.1,.9);
+ assert.equal(story.storyCandidates(state,'cafe',['hao']).length,0);
+ state.day=2;
+ assert.ok(story.storyCandidates(state,'cafe',['hao']).some(event=>event.id==='life-26-after'));
+});
 test('free dialogue can refer back to the remembered event',()=>{
   const state=fresh();story.resolveStoryChoice(state,'rain',1,.9,.9);
   assert.match(story.npcRememberedReply(state,'hao','上次之後你還好嗎？','一般回覆'),/雨天借傘/);

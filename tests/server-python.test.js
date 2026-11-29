@@ -21,7 +21,7 @@ test('python server matches the node HTTP contract',async t=>{
     const config=await fetch(`${base}/api/config`);
     assert.equal(config.status,200);
     assert.equal((await config.json()).mode,'離線備援');
-    for(const path of ['/interface.css','/src/tilemap.js','/src/offline.js','/src/arcs.js','/src/week.js']){
+    for(const path of ['/interface.css','/src/tilemap.js','/src/offline.js','/src/arcs.js','/src/week.js','/src/save-tools.js']){
       const response=await fetch(base+path);
       assert.equal(response.status,200,path);
       assert.ok((await response.text()).length,path);

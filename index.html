@@ -52,10 +52,33 @@
               <div id="residentPlan" class="story-list"></div>
             </details>
             <details class="story-details">
+              <summary>七日行程與今日事件</summary>
+              <p class="atlas-note">每個場景每天可完成一件場景事件。選好想追的故事，再到標示地點互動；未完成的後續會留到下一天。</p>
+              <div id="storyWeekMap" class="story-list"></div>
+              <div id="storyBoard" class="story-list"></div>
+              <p id="storyBoardStatus" role="status" aria-live="polite"></p>
+            </details>
+            <details class="story-details">
               <summary>已讀故事圖鑑 <span id="atlasCount"></span></summary>
               <p class="atlas-note">重新遊玩會保留已讀分支；本週選擇與結局仍以目前存檔為準。</p>
+              <label class="atlas-filter-label" for="atlasFilter">篩選已讀分支</label>
+              <select id="atlasFilter" class="atlas-filter">
+                <option value="all">全部場景與居民</option>
+                <option value="town">小鎮</option><option value="cafe">咖啡館</option><option value="school">學校</option>
+                <option value="bakery">麵包店</option><option value="shop">雜貨店</option><option value="park">公園</option>
+                <option value="hao">許浩</option><option value="ning">方子寧</option><option value="yu">林雨柔</option>
+                <option value="an">陳安</option><option value="mei">吳美玲</option><option value="gran">周奶奶</option>
+              </select>
               <div id="storyAtlas" class="story-list"></div>
               <button id="clearAtlas" class="quiet-action" type="button">清除歷次已讀紀錄</button>
+            </details>
+            <details class="story-details">
+              <summary>備份與還原存檔</summary>
+              <p class="atlas-note">備份包含目前七日進度與跨週圖鑑。匯入前會顯示檔案摘要並請你確認覆蓋。</p>
+              <button id="exportSave" class="quiet-action" type="button">下載備份檔</button>
+              <label class="backup-import" for="importSave">選擇備份檔</label>
+              <input id="importSave" type="file" accept=".json,application/json">
+              <p id="backupStatus" role="status" aria-live="polite"></p>
             </details>
             <section aria-labelledby="progressTitle">
               <h3 id="progressTitle">遊戲進度</h3>
@@ -147,7 +170,7 @@
         <div><dt>探索小鎮</dt><dd>使用 WASD 或方向鍵移動。走近地標、人物或事件後按 E 互動。</dd></div>
         <div><dt>查看地圖</dt><dd>左上角小地圖顯示附近街區。點小地圖或按 M 開關小鎮全地圖。</dd></div>
         <div><dt>室內互動</dt><dd>點擊場景中的頭像或標記，也可以按標記上的數字。對話時可選擇回應或輸入文字，按 Esc 關閉。</dd></div>
-        <div><dt>經營與進度</dt><dd>在咖啡館用咖啡機營業、補充原料；雜貨店可買點心或準備互助包；學校每天可在練習桌留下一張練習卡；公園每天可在志工工具箱選擇清理步道或照料花圃。按 B 開關背包，查看金錢和物資。點小地圖下方的任務提示，可查看六位居民的去向、待接續事件及跨週已讀圖鑑。用「結束今天」推進七天故事。</dd></div>
+        <div><dt>經營與進度</dt><dd>在咖啡館用咖啡機營業、補充原料；雜貨店可買點心或準備互助包；學校每天可在練習桌留下一張練習卡；公園每天可在志工工具箱選擇清理步道或照料花圃。按 B 開關背包，查看金錢和物資。展開小地圖下方的任務提示，可查看七日行程與今日事件；先追蹤想看的故事，再前往場景互動。圖鑑可查歷次已讀分支，也能下載或匯入備份。用「結束今天」推進七天故事。</dd></div>
       </dl>
     </dialog>
 
@@ -180,6 +203,7 @@
   <script src="src/npc-actions.js"></script>
   <script src="src/endings.js"></script>
   <script src="src/atlas.js"></script>
+  <script src="src/save-tools.js"></script>
   <script src="src/offline.js"></script>
   <script src="src/tilemap.js"></script>
   <script src="game.js"></script>

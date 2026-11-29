@@ -59,11 +59,11 @@ test('pixel interiors render a tile canvas, move the player, and keep click inte
  vm.runInContext("state.storyFlags['rain-after']={day:2,success:true};render()",context);
  assert.match(ids.get('sceneState').children.map(child=>child.textContent).join(' '),/回信已寄出/);
 });
-test('every indoor object can be approached from its entrance without crossing furniture',()=>{
+test('every daytime and evening indoor marker can be approached from its entrance',()=>{
  const {context}=boot();const unreachable=vm.runInContext(`(()=>{const missing=[];for(const scene of ['cafe','school','bakery','shop','park','memory']){
   const [sx,sy]=scenes[scene].spawn,queue=[[sx,sy]],seen=new Set([sx+','+sy]);let head=0;
   while(head<queue.length){const [x,y]=queue[head++];for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]]){const nx=x+dx,ny=y+dy,key=nx+','+ny;if(!seen.has(key)&&LUMINA_INTERIORS.canWalk(scene,nx,ny)){seen.add(key);queue.push([nx,ny])}}}
-  for(let day=1;day<=7;day++){state.day=day;state.scene=scene;for(const {name,x,y} of objects())if(!queue.some(([px,py])=>Math.hypot(px-x,py-y)<16))missing.push(scene+':'+day+':'+name)}
+  for(let day=1;day<=7;day++)for(const time of day>=3&&day<7?[9,18]:[9]){state.day=day;state.time=time;state.scene=scene;for(const {name,x,y} of objects())if(!queue.some(([px,py])=>Math.hypot(px-x,py-y)<16))missing.push(scene+':'+day+':'+time+':'+name)}
  }return missing})()`,context);assert.equal(unreachable.length,0,unreachable.join(', '));
 });
 
@@ -125,7 +125,7 @@ test('a shared resident dialogue survives a middle turn reload and reaches the a
 test('a scene offers another undiscovered story after the first one is resolved',()=>{
  const storage=new Map(),{context,ids,elements}=boot({storage});
  vm.runInContext("enter('cafe');interact(objects().find(o=>o.id==='scene-event'))",context);
- assert.equal(ids.has('storyBoard'),false);
+ assert.equal(ids.has('storyBoard'),true);
  assert.equal(ids.get('speaker').textContent,'許浩');
  const initial=Number(ids.get('questSideCount').textContent.match(/\d+/)[0]);
  const choose=()=>elements.filter(e=>e.id==='eventChoices').at(-1).children[2].onclick();
@@ -140,6 +140,60 @@ test('a scene offers another undiscovered story after the first one is resolved'
  choose();
  assert.equal(Number(ids.get('questSideCount').textContent.match(/\d+/)[0]),initial-2);
  assert.equal(vm.runInContext('Object.keys(state.storyFlags).length',context),2);
+});
+test('evening meetup opens every resident pair and carries a declined choice into the next day',()=>{
+ const storage=new Map();let run=boot({storage});
+ vm.runInContext("state.day=3;state.time=9;state.scene='cafe';for(const id of ['hao','yu'])state.arcFlags[id]={1:{day:1,title:'第一段',choice:'聽',success:true},2:{day:2,title:'第二段',choice:'聽',success:true}};save();render()",run.context);
+ assert.ok(vm.runInContext("objects().some(item=>item.id==='evening-meetup')",run.context));
+ assert.equal(vm.runInContext("LUMINA_JOINT.available(state,'hao-yu',Object.entries(residentSchedule(state.day,state.time)).filter(([,scene])=>scene==='cafe').map(([id])=>id))",run.context),false);
+ vm.runInContext("interact(objects().find(item=>item.id==='evening-meetup'));close()",run.context);
+ assert.equal(vm.runInContext('state.time',run.context),18);
+ assert.ok(vm.runInContext("Object.values(residentSchedule(state.day,state.time)).every(scene=>scene==='cafe')",run.context));
+ assert.equal(vm.runInContext("new Set(objects().filter(item=>item.type==='npc').map(item=>Math.round(item.x)+','+Math.round(item.y))).size",run.context),6);
+ assert.ok(vm.runInContext("objects().some(item=>item.id==='joint-board')",run.context));
+ vm.runInContext("openJoint('hao-yu')",run.context);
+ run.elements.filter(el=>el.id==='eventChoices').at(-1).children[1].onclick();
+ run=boot({storage});
+ assert.equal(vm.runInContext("state.jointDrafts['hao-yu'].first",run.context),1);
+ vm.runInContext("openJoint('hao-yu')",run.context);
+ run.elements.filter(el=>el.id==='eventChoices').at(-1).children[2].onclick();
+ assert.equal(vm.runInContext("state.jointFlags['hao-yu'].acted",run.context),false);
+ assert.ok(vm.runInContext("LUMINA_ATLAS.read(localStorage).some(item=>item.id==='joint-hao-yu')",run.context));
+ vm.runInContext("state.day=4;state.time=9;state.scene='bakery';save();render()",run.context);
+ assert.ok(vm.runInContext("objects().some(item=>item.id==='joint-trace')",run.context));
+ assert.match(vm.runInContext("LUMINA_ARCS.residentConversation(state,'yu').text",run.context),/沒有寫公開的取用名單/);
+});
+test('each shared story can be met on its advertised first day',()=>{
+ const {context}=boot();
+ const missing=vm.runInContext(`(()=>{const missing=[];for(const id of Object.keys(people))state.arcFlags[id]={1:{day:1,title:'第一段',choice:'聽',success:true},2:{day:2,title:'第二段',choice:'聽',success:true}};
+  for(const [id,story] of Object.entries(LUMINA_JOINT.stories)){state.day=story.day;state.time=story.day===7?9:18;state.scene='cafe';const present=Object.entries(residentSchedule(state.day,state.time)).filter(([,scene])=>scene==='cafe').map(([person])=>person);if(!LUMINA_JOINT.available(state,id,present))missing.push(id)}return missing})()`,context);
+ assert.equal(missing.length,0,missing.join(', '));
+});
+test('the seven-day map and event board let the player follow a different cafe story',()=>{
+ const storage=new Map(),{context,ids}=boot({storage});
+ assert.equal(ids.get('storyWeekMap').children.length,7);
+ assert.match(ids.get('storyWeekMap').children[6].textContent,/許浩在微光咖啡館.*周奶奶在微光咖啡館/);
+ const cafe=ids.get('storyBoard').children[1],choice=cafe.children.find(row=>row.children?.[0]?.textContent?.includes('客人失眠'));cafe.open=true;
+ assert.ok(choice);choice.children[0].onclick();
+ assert.equal(vm.runInContext("state.storyOffer['1-cafe']",context),'life-26');
+ assert.equal(ids.get('storyBoard').children[1].open,true);
+ vm.runInContext("enter('cafe')",context);
+ assert.equal(vm.runInContext("objects().find(object=>object.id==='scene-event').eventId",context),'life-26');
+ const loaded=boot({storage});vm.runInContext("enter('cafe')",loaded.context);
+ assert.equal(vm.runInContext("objects().find(object=>object.id==='scene-event').eventId",loaded.context),'life-26');
+});
+test('today event search and type filters preserve tracked choices',()=>{
+ const {context,ids}=boot();const board=ids.get('storyBoard'),search=ids.get('storySearch'),type=ids.get('storyType');
+ search.value='客人失眠';search.oninput();
+ let cafe=board.children[1],match=cafe.children.find(row=>row.children?.[0]?.textContent?.includes('客人失眠'));
+ assert.ok(match);assert.match(cafe.children[0].textContent,/1 \/ \d+ 件/);
+ assert.equal(board.children[0].children.some(row=>row.children?.[0]?.textContent?.includes('客人失眠')),false);
+ match.children[0].onclick();
+ search.value='';search.oninput();type.value='tracked';type.onchange();
+ cafe=board.children[1];assert.match(cafe.children[0].textContent,/1 \/ \d+ 件/);
+ assert.match(cafe.children[1].children[0].textContent,/正在追蹤 · 客人失眠/);
+ type.value='after';type.onchange();assert.match(board.children[1].children[1].textContent,/此篩選下沒有事件/);
+ assert.equal(vm.runInContext("state.storyOffer['1-cafe']",context),'life-26');
 });
 test('the weekly timeline reads saved outcomes, preparation, and gathering choices',()=>{
  const storage=new Map();let run=boot({storage});
@@ -414,7 +468,7 @@ test('a trusted resident remembers a private concern after reload and the next d
 test('the quest panel tracks all residents and the atlas survives a new week',()=>{
  const storage=new Map(),{context,ids}=boot({storage});
  vm.runInContext("enter('cafe');LUMINA_STORY.resolveStoryChoice(state,'rain',0,.1,.9);save();state.day=2;save();render()",context);
- assert.equal(ids.get('residentPlan').children.length,6);
+ assert.equal(ids.get('residentPlan').children.length,7);
  assert.match(ids.get('residentPlan').children[0].textContent,/許浩.*0 \/ 7/);
  assert.match(ids.get('atlasCount').textContent,/1 \/ 68 事件/);
  vm.runInContext('restartGame()',context);

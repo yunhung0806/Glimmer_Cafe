@@ -435,7 +435,8 @@ function residentConversation(state,id){
  if(cross)middle[0]={label:cross.label,reply:`${source}因「${incoming.event.title}」來找過你。${cross.reply}`};
  const opening=id==='hao'?chapter.choices[picks[0]]:script.opening[picks[0]];
  const previous=arcFlag(state,id,number-1),carry=id!=='hao'&&previous&&Number.isInteger(previous.finalIndex)?script.carry?.[previous.finalIndex]:null;
- const openingBeat=chapter.text+(cross?'\n\n'+source+'因「'+incoming.event.title+'」來找過你。'+cross.intro:'');
+ const jointNext=globalThis.LUMINA_JOINT?.nextDayLines(state,id).join('\n')||'';
+ const openingBeat=chapter.text+(jointNext?'\n\n'+jointNext:'')+(cross?'\n\n'+source+'因「'+incoming.event.title+'」來找過你。'+cross.intro:'');
  const beats=[openingBeat,script.prompt,script.closing];
  const replies=[opening&&(id==='hao'?script.replies[picks[0]]:opening.reply)+(carry?'\n\n'+carry:''),middle[picks[1]]?.reply];
  for(const [index,option] of [opening,middle[picks[1]]].entries()){

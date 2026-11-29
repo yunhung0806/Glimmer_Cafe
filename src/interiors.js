@@ -191,6 +191,16 @@
    if(id==='mei'){mark('#e9c09d',8,11.4,.8,.45);mark('#8da17b',8.2,11.5,.4,.12)}
    if(id==='gran'){mark('#eedec2',7,4.4,1.8,.9);mark('#9c7567',7.2,4.6,1.4,.12)}
   }
+  if(scene==='cafe'&&world.day>=3&&world.day<7&&world.time>=18){
+   for(let i=0;i<7;i++){mark('#65483c',5+i*3.4,2.18,.7,.16);mark('#f3d38d',5.2+i*3.4,2.32,.3,.26)}
+  }
+  for(const trace of root.LUMINA_JOINT?.traces(world,scene)||[]){
+   const {x,y}=trace,color=!trace.acted?'#8ca2a1':trace.success?'#79ae89':'#cd9a6b';
+   mark('#594b42',x-.04,y-.04,.96,.73);
+   mark('#f0dfb5',x,y,.82,.56);
+   mark(color,x+.13,y+.13,.55,.12);
+   mark('#7b7465',x+.13,y+.34,.36,.07);
+  }
  }
  const patrols=new Map();
  function residentPosition(scene,id,x,y,seconds,world){

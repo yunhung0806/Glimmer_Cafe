@@ -55,6 +55,23 @@
               <div id="residentPlan" class="story-list"></div>
             </details>
             <details class="story-details">
+              <summary>七日行程與今日事件</summary>
+              <div id="storyWeekMap" class="story-list"></div>
+              <div class="story-filters">
+                <label for="storySearch">搜尋事件</label>
+                <input id="storySearch" type="search" placeholder="名稱、居民或場景">
+                <label for="storyType">篩選事件</label>
+                <select id="storyType">
+                  <option value="all">全部</option>
+                  <option value="root">起始事件</option>
+                  <option value="after">後續事件</option>
+                  <option value="tracked">正在追蹤</option>
+                </select>
+              </div>
+              <div id="storyBoard" class="story-list"></div>
+              <p id="storyBoardStatus" role="status" aria-live="polite"></p>
+            </details>
+            <details class="story-details">
               <summary>本週選擇時間線 <span id="storyTimelineCount"></span></summary>
               <div id="storyTimeline" class="story-timeline"></div>
             </details>

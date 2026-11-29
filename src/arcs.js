@@ -182,6 +182,93 @@ const ARC_DEFINITIONS={
    c('讓她自己保留最後一張',[],false,'她把照片扶正，慢慢走開。','她把照片扶正，慢慢走開。')]}
  ]}
 };
+/* Each main chapter has an opening response, a follow-up, and a closing action. */
+const HAO_DIALOGUE=[
+ {replies:[
+  '許浩把手機推進口袋，又隔著布料按了一下。\n「一下班就想看有沒有人找我。真的沒人找，又覺得自己像被忘在公司外面。」\n他看著杯口：「你會不會也有明明很累，卻不敢停下來的時候？」',
+  '許浩接過筆，先問杯墊畫壞了要不要賠。你搖頭，他才畫了一條彎線。\n「今天的雲……我好像根本沒抬頭。」他停住筆，「以前我不是這樣的。」',
+  '你把水杯放在他伸手就能碰到的位置，沒有坐得太近。\n過了一會兒，許浩先開口：「我不是不想說，只是不知道從哪裡開始。每天都差不多，講出來好像也沒什麼。」'],
+  prompt:'咖啡機停下後，店裡突然安靜。許浩看著你，像是在等一個不用急著答完的問題。',choices:[
+   {label:'「不用講完整。今天哪一刻，你最想離開辦公室？」',reply:'「電梯門快關的時候。」他回答得很快，自己也愣了一下。\n「我已經下樓了，還是回頭去拿電腦。其實今晚沒有非做不可的事。」'},
+   {label:'「你說以前不是這樣，以前下班會去哪裡？」',reply:'「河堤。帶一本很便宜的速寫簿，畫到看不見線才走。」\n他用指尖描杯墊邊緣：「不是畫得多好，只是那段時間真的屬於我。」'},
+   {label:'「也可以先不說，我陪你把這杯喝完。」',reply:'你們聽了一會兒街上的車聲。\n許浩把肩膀放下：「謝謝。一直有人問我下一步，反而沒人問過我可不可以先坐著。」'}],
+  closing:'他起身時摸了摸口袋，沒有拿出手機。「如果明天還是這麼累，我可以再來嗎？」',final:[
+   c('「可以。明天想說哪一小段，再由你決定。」',[],true,'許浩把杯子推回吧台：「那我明天帶一樣東西給你看。」他走到門口，第一次抬頭看了看天。','許浩說自己不敢保證明天能準時，但把咖啡館的營業時間記進了手機。'),
+   c('把那支筆和空白杯墊留給他，請他有空再畫',[],true,'他把筆夾在口袋邊：「我好像還留著以前那本簿子。」空白杯墊被他平平整整地收好。','他說今天還畫不出什麼，卻沒有把筆還回來：「先借我一天，好嗎？」'),
+   c('「座位會留著，不用答應每天都來。」',[],false,'許浩點頭：「這樣我比較敢來。」他沒有留下約定，也沒有急著把今天說成一個新的開始。','許浩點頭：「這樣我比較敢來。」他沒有留下約定，也沒有急著把今天說成一個新的開始。')]},
+ {replies:[
+  '「風會把紙吹起來，所以我每次都得用杯子壓著。」許浩翻到一頁咖啡漬。\n「那時候覺得這個印子很醜，現在倒是只有它，讓我記得那天坐了多久。」',
+  '你挪出一塊乾淨桌面。許浩把速寫簿攤開，卻把手機放在旁邊。\n「我先說好，可能隨時得回去。」他看了一眼螢幕，沒有新的訊息。',
+  '「謝謝。照片裡那棵樹現在還在。」他把照片翻過來，背面寫著很久以前的日期。\n「我上週才發現，原來經過那裡不一定要下車，也可以只是看一眼。」'],
+  prompt:'最後幾頁是空白的。許浩說以前會替每張畫寫日期，後來有一次沒寫，空白就一直留了下來。',choices:[
+   {label:'「那次沒有寫，是發生了什麼事？」',reply:'「第一次接大案子。我說忙完再去，後來每一個案子都像最後一個。」\n他沒有翻過空白頁：「不是誰不准我畫，是我一直覺得還沒輪到自己。」'},
+   {label:'「如果現在只畫五分鐘，你會先畫哪裡？」',reply:'他看向你的手：「可能是你握杯子的樣子。以前總想畫很遠的地方，忘了眼前也有東西。」\n他用筆比了一下，還沒有落在紙上。'},
+   {label:'「空白可以留著。挑一張你願意讓我看的就好。」',reply:'他翻回一張歪掉的路燈：「這張。我當時畫到一半下雨，躲進一家還沒打烊的店。」\n他環顧咖啡館，笑了一下：「可能我一直都需要這樣一個地方。」'}],
+  closing:'許浩把筆放在空白頁上：「你覺得我該把以前沒畫完的補完，還是直接開始新的？」',final:[
+   c('「先畫眼前一件小東西，日期從今天開始。」',[],true,'他畫下一只不太圓的杯子，認真寫了今天的日期。「原來開始不用先把欠的補完。」','他只寫下日期，筆停在紙上很久。「今天先做到這裡，可以嗎？」你把杯子留在原處。'),
+   c('「挑一頁舊畫，加上現在才看見的一筆。」',[],true,'他在舊路燈旁加了一個小小的窗框：「現在知道裡面有人，這張好像不一樣了。」','他翻了幾次，還是捨不得改舊畫，最後夾上一張便條：「下次從這裡想。」'),
+   c('「不用現在選，畫簿也可以只是陪你喝咖啡。」',[],false,'他把筆橫放在攤開的簿子上。離開前，他沒有再把速寫簿藏到公事包最底層。','他把筆橫放在攤開的簿子上。離開前，他沒有再把速寫簿藏到公事包最底層。')]},
+ {replies:[
+  '許浩打開同事的對話框，打了「可以幫我」，又整句刪掉。\n「他上次已經幫過我。我怕這次說出口，下次真的有急事就不能再麻煩他。」',
+  '你們把「被找不到」「工作沒做完」「根本畫不出來」寫成三行。\n許浩指著最後一行：「前兩個還能安排。最後這個，我好像一直拿加班擋著。」',
+  '「我會自己決定。」他合上行事曆，卻沒把手拿開。\n隔了一會兒，他又說：「只是我每次說這句，最後都選回公司。你先別走，好嗎？」'],
+  prompt:'他的手機亮起，同事傳來一句「今晚你也在嗎？」。許浩沒有回覆，先看向你。',choices:[
+   {label:'陪他把需求說清楚：「我想留半小時，急件可以先找你嗎？」',reply:'他照著念一遍，把「如果不麻煩」刪掉又加回去。\n「至少讓他知道我要多久，不是突然消失。」他把訊息留在輸入框。'},
+   {label:'先分清真正的急件，再替自己排一個備用時段',reply:'你們把明早能處理的事移到另一張清單。\n「原來這裡面不是每件都需要今晚的我。」他圈了兩個時間：「其中一個不行，就留另一個。」'},
+   {label:'不替他回訊息，問他最想保住的是哪件事',reply:'「不是一定要去河堤。」他說，「是不要每一次都等到別人沒事了，才想起自己。」\n他把行事曆重新攤開，這次沒有先看工作欄。'}],
+  closing:'「如果臨時還是走不開，今天算不算又失敗？」許浩的手停在傳送鍵旁。',final:[
+   c('陪他送出協調訊息，讓今晚的半小時有明確安排',['做好事','給人希望'],true,'同事回覆願意代接電話。許浩把河堤寫進行事曆：「只去半小時，不再偷偷跟自己取消。」','同事也被臨時工作卡住。許浩沒有把那格塗黑，而是另寫一個備用日期：「這次是改期，不是算了。」'),
+   c('和他約定替代路線：今晚不行，就先走一段回家的河岸',[],true,'工作終於告一段落，他保住了半小時。行事曆旁多一條短路線：「不用等最漂亮的天氣才走。」','今晚仍然得加班，他把畫簿放進明天一定會帶走的袋子，留下備用的河岸路線。'),
+   c('把決定交還給他，先不送出或替他約時間',[],false,'他把訊息存成草稿，說今天還需要想想。行事曆沒有新約定，你也沒有替他把空格填滿。','他把訊息存成草稿，說今天還需要想想。行事曆沒有新約定，你也沒有替他把空格填滿。')]},
+ {replies:[
+  '許浩沒有立刻談畫得好不好。他說：「樹背光的那面不是黑色，是很深的綠。我以前走太快，都把它們當成一樣。」\n他伸手比出葉子的大小。',
+  '他在紙上畫一個轉角，又加了一段欄杆。\n「不用走到最遠那座橋。這裡就能看見水。」他把路線往回縮，像是在替下一次留一條比較容易的路。',
+  '「你不會覺得這樣太少嗎？」許浩問。\n你沒有替他的半小時打分數。他慢慢把速寫簿往桌面中央推了一點。'],
+  prompt:'他指著紙上被擦得起毛的地方：「我一開始想把整排樹畫完，後來連一片葉子都覺得不像。」',choices:[
+   {label:'「如果不拿來比較，你最想留下哪個細節？」',reply:'「欄杆的影子。」他說，「它一直移動，我不畫也會走。那時候突然覺得，我不必把全部留下來。」\n他在紙角補了一小段斜線。'},
+   {label:'「下次要不要試著到時間就停筆，不回頭補？」',reply:'他笑說這比畫完整排樹還難。\n「但我可以試。也許畫簿不是拿來證明我有沒有把時間用好。」他把橡皮擦挪遠。'},
+   {label:'「今天也可以只講風，不一定要把畫拿出來。」',reply:'他把簿子合起來，開始說河面怎麼發亮，還有腳踏車經過時的鈴聲。\n說到一半他自己笑了：「我好像記得比以為的多。」'}],
+  closing:'「這些不完整的東西，留給別人看會不會很奇怪？」他問，沒有急著把畫收回去。',final:[
+   c('請他挑一個願意分享的細節，其餘仍留給自己',[],true,'他選了兩片葉子的那一角，在背面寫上河岸的位置。「不用把整本交出去，也能讓人看見一點。」','他翻了好幾頁，仍沒有選定，最後只在頁角貼一張標籤：「先記住我願意試。」'),
+   c('一起替那段短路線畫一張可以帶走的小地圖',[],true,'他把樹、欄杆和回家的轉角畫成小地圖，另留一個空格。「下次看到什麼，再補在這裡。」','地圖只畫好轉角，河岸仍是一條淡線。他折起紙：「至少知道下次從哪裡走。」'),
+   c('「可以先不公開，今天看見的東西仍然算數。」',[],false,'他把畫簿留在桌上一會兒才收好。「那我再多留幾張給自己。」你們沒有約定展示日期。','他把畫簿留在桌上一會兒才收好。「那我再多留幾張給自己。」你們沒有約定展示日期。')]},
+ {replies:[
+  '許浩伸手扶住畫紙：「先等一下。我想放在這裡，又怕亮一點以後，每個人都得回答它。」\n你把畫放回他伸手可及的地方，等他決定。',
+  '你拿來一張小卡片。許浩先寫「請指教」，又畫了一條線。\n「這樣像在交作業。其實我只是想知道，別人有沒有也走過這裡。」',
+  '你沒有碰畫紙。許浩順著你的目光看過去：「不一定要有人稱讚，但如果有人停一下，我可能會很高興。」\n他把畫轉向門口一點。'],
+  prompt:'一位客人朝桌角看了一眼，又走到櫃台點單。許浩壓低聲音：「是不是看不懂？還是根本不用放？」',choices:[
+   {label:'「剛才那一眼還沒有答案。你想問的是什麼？」',reply:'「他是不是也有一條下班會走的路。」許浩說。\n他把「請指教」換成「你會在哪裡停下來？」：「這個問題好像比較像我想說的。」'},
+   {label:'「你可以寫自己的路，也讓別人決定要不要回應。」',reply:'他在畫旁寫下「今天只走到第二棵樹」。\n「這樣沒有人非得看出什麼，但走過的人也許會知道。」他把筆留在卡片旁。'},
+   {label:'「放著讓你不舒服的話，今天也可以先收回去。」',reply:'「原來放上去也可以拿回來。」他把紙拿起又放下。\n「我先決定今天，不替下個星期做決定。」他把畫的邊緣壓平。'}],
+  closing:'客人端著咖啡經過。許浩看著手中的畫，這一次想由自己決定它要放在哪裡。',final:[
+   c('徵得同意後，把畫和河岸位置一起放到窗邊',[],true,'客人停下來，認出第二棵樹，說自己每天都從另一側經過。許浩問起對岸的路，沒有先問畫得像不像。','窗邊的畫沒有收到回應。許浩看了一會兒，自己替它壓好紙角：「今天先讓它留在這裡。」'),
+   c('陪他留下提問卡，讓客人自由寫自己的停留之處',['說好話','給人歡喜'],true,'卡片上多了兩個地名。許浩沿著字跡念了一遍：「原來還有人走這些路。」他留下一張新的空白卡。','卡片仍是空白。許浩沒有追著客人問，只把筆擺好：「想寫的時候再寫，也行。」'),
+   c('尊重他今天先收畫的決定，保留下次展示的位置',[],false,'他把畫收回簿子，桌角留下乾淨的位置。「今天還不行。但不是再也不放。」你沒有替他向客人介紹。','他把畫收回簿子，桌角留下乾淨的位置。「今天還不行。但不是再也不放。」你沒有替他向客人介紹。')]},
+ {replies:[
+  '兩把椅子排好後，許浩又把其中一把往外移了一點。\n「我不想讓人覺得坐下來就一定得跟我聊。你覺得這樣會不會反而像不歡迎？」',
+  '「要不要一起畫？」他念完立刻搖頭，「太突然了。他也許只是想喝咖啡。」\n他看向你：「能不能幫我想一句，拒絕也不尷尬的話？」',
+  '「我知道可以等。」他摸著椅背，「可是我怕自己一直等，最後連別人坐下來，都假裝沒有看見。」\n他把手收回來，沒有再挪椅子。'],
+  prompt:'門口傳來腳步聲。許浩往那邊看，又低頭整理鉛筆，問你是不是該先替他叫住對方。',choices:[
+   {label:'先陪他練習：「想坐可以坐，不畫畫也沒關係。」',reply:'他練到「沒關係」時終於不再停頓。\n「如果他說今天不行，我就說下次見，不追問原因。」他把這句也寫在杯墊背面。'},
+   {label:'「你想親自邀請，還是先留一張讓人自由選的卡？」',reply:'「先留卡片。但我會坐在旁邊，不躲起來。」\n他在卡片上寫「這裡有一把空椅」，沒寫需要帶作品，也沒寫一定要聊天。'},
+   {label:'「先確認你自己想不想有人陪，不必因為準備了就邀請。」',reply:'他想了一會兒：「想。但我也想要能安靜坐著的陪伴。」\n他把多餘的紙收進盒子，只留下兩張杯墊：「那我就從這個開始。」'}],
+  closing:'「明天如果還是我一個人，你會不會覺得這把椅子白擦了？」許浩問。',final:[
+   c('陪他親自留下邀請，清楚說明不畫畫也歡迎',[],true,'他把邀請說完，沒有替對方回答。那人說有空會來，許浩點頭：「到時候再決定要不要畫。」','他走到門口，話還是沒有說出口，回來卻把邀請卡放在椅子上：「明天我再試一次。」'),
+   c('一起設好自由取用的杯墊，把座位留給想停下的人',[],true,'空椅旁多了一小盒鉛筆。許浩坐回自己的位置：「就算只坐五分鐘，也不用交一張畫。」','鉛筆盒放好了，他仍反覆調整位置。最後你們約定不再挪動，讓空椅先安靜待一晚。'),
+   c('今天先不邀人，讓他保留獨自畫畫的選擇',[],false,'你們把第二把椅子靠在旁邊，沒有放上邀請卡。許浩說今晚想先自己畫一張，你替他留了燈。','你們把第二把椅子靠在旁邊，沒有放上邀請卡。許浩說今晚想先自己畫一張，你替他留了燈。')]},
+ {replies:[
+  '許浩看著紙上的日期，沒有立刻答應。\n「我怕說下週見，就又變成一件得做到的事。可是這次，我其實是想來的。」\n他把紙條放到自己的畫簿裡，而不是工作記事本。',
+  '第一頁只留著一道淡線。許浩說：「以前空白讓我覺得欠了什麼。現在有點像留著，等真的有東西想畫。」\n他把紙攤平，請你別急著替他寫標題。',
+  '你把靠窗的燈留亮。許浩沒有立刻走：「我可以再坐五分鐘嗎？今天不想一打烊就趕回原本的生活。」\n他把外套放回椅背。'],
+  prompt:'他翻過這週留下的頁面，有些仍是空白，有些被擦得很淡。「如果下週又開始忙，我是不是會把這些全忘了？」',choices:[
+   {label:'「挑一件忙的時候也做得到的小事，別把整週都背著走。」',reply:'「回家前抬頭一次。」他想了想，又補一句：「有空才畫，不是每次都要畫。」\n他在簿子背面寫下提醒，字比行事曆上的工作小得多。'},
+   {label:'「你想怎麼和一起坐過的人，留下下一次的可能？」',reply:'「不是叫人每天等我。」他說，「可以約一個時間，來不了就留句話。」\n他把空白卡片放在桌邊，先寫下自己的名字。'},
+   {label:'「就算忘了幾天，也可以從想起來的那天繼續。」',reply:'他看著最早那張杯墊：「不用證明這七天把我變成另一個人，對吧？」\n你點頭。他把擦不掉的灰痕留著，沒有再重畫一次。'}],
+  closing:'打烊前，許浩把畫筆一支支收好。「最後一件事，明天這個位置還在嗎？」',final:[
+   c('和他訂下可改期的下次相聚，把邀請留給願意來的人',['做好事','給人希望'],true,'有人在桌邊停下，和許浩各畫了半頁。你們把下次的時間寫在卡片上，也留了一句「來不了可以改期」。許浩收起畫：「下週見。」','今晚仍是許浩獨自畫畫。他在約定旁補上「有變動就留話」，把畫簿帶走：「沒有人來也可以。但我想再來。」'),
+   c('陪他保留一頁未完成的合畫，讓下一次從這裡接續',[],true,'有人在空白頁補上一小段河岸。許浩沒有急著替它收尾：「剩下的，下次再畫。」那頁空白終於成了一份可以接續的邀請。','他只在空白頁畫下一段河岸，另一半仍留著。「這裡不急著有人填。」他把日期寫好，沒有撕掉那一頁。'),
+   c('「位置會在，不需要先答應下一次。」陪他把燈留到離開',[],false,'許浩沒有留下新的約定。走到門口時，他自己說了句「有空再來」。窗邊保留一把椅子，沒有誰被要求一定要坐下。','許浩沒有留下新的約定。走到門口時，他自己說了句「有空再來」。窗邊保留一把椅子，沒有誰被要求一定要坐下。')]}
+];
 function ensureArc(state){
  if(!state.arcFlags||typeof state.arcFlags!=='object'||Array.isArray(state.arcFlags))state.arcFlags={};
  if(!state.arcToday||typeof state.arcToday!=='object'||Array.isArray(state.arcToday))state.arcToday={};
@@ -191,6 +278,9 @@ function ensureArc(state){
   const days=Object.keys(state.arcFlags[id]).map(Number);
   state.arcToday[id]=days.length?Math.max(...days):0;
  }
+ if(!state.arcDrafts||typeof state.arcDrafts!=='object'||Array.isArray(state.arcDrafts))state.arcDrafts={};
+ const draft=state.arcDrafts.hao,completed=Object.keys(state.arcFlags.hao).length;
+ if(!draft||typeof draft!=='object'||draft.chapter!==completed+1||!Number.isInteger(draft.day)||draft.day<1||draft.day>state.day||!Array.isArray(draft.choices)||draft.choices.length<1||draft.choices.length>2||!draft.choices.every(index=>Number.isInteger(index)&&index>=0&&index<3)||completed>=7||state.arcToday.hao===state.day)delete state.arcDrafts.hao;
  return state;
 }
 function arcFlag(state,id,day){return Object.values(ensureArc(state).arcFlags[id]||{}).sort((a,b)=>a.day-b.day)[day-1]}
@@ -200,22 +290,51 @@ function arcStatus(state,id){ensureArc(state);const def=ARC_DEFINITIONS[id];if(!
 function arcFor(state,id){
  if(arcStatus(state,id)!=='ready')return null;
  const def=ARC_DEFINITIONS[id],index=arcCount(state,id),chapter=def.chapters[index];
+ const choices=chapter.choices.map(option=>({...option}));
+ if(id==='hao'&&index===3&&!arcFlag(state,'hao',3)?.success)choices[0].label='請他描述回家繞路時看見的樹，而不問畫得好不好';
+ if(id==='hao'&&index===6)choices[0].label='和他確認下次願不願再來，留一張可以改期的約定卡';
  let text=typeof chapter.text==='function'?chapter.text(state):chapter.text;
  const previous=arcFlag(state,id,index);
  if(previous&&['ning','yu'].includes(id))text=`上次你選擇「${previous.choice}」。${previous.success?'她把那次小小的進展記了下來。':'事情沒有立刻改變，她仍在找自己願意踏出的下一步。'}\n\n${text}`;
  const project=state.weekProjects?.[id];
  if(project&&globalThis.LUMINA_WEEK&&index>=4)text+=`\n\n${LUMINA_WEEK.projects[id].choices[project.choice].display}${id==='hao'?'他':'她'}仍知道第七天可以選擇帶什麼來。`;
- return {...chapter,text,theme:def.theme};
+ return {...chapter,choices,text,theme:def.theme};
 }
-function arcPrompt(state,id){const status=arcStatus(state,id);if(status==='ready')return `聊聊這幾天：${arcFor(state,id).title}`;if(status==='done-today')return '今天的故事先放在心上';if(status==='complete')return '回望這七天';return '過幾天再聊這段'}
-function arcRecap(state,id){ensureArc(state);const records=Object.values(state.arcFlags[id]||{}).sort((a,b)=>a.day-b.day);if(!records.length)return '這段故事還沒開始。';return records.map(record=>`第 ${record.day} 天「${record.title}」：你選擇「${record.choice}」。${record.success?'事情有了進展。':'還留著下一步。'}`).join('\n')}
+function arcPrompt(state,id){const status=arcStatus(state,id);if(status==='ready')return `${id==='hao'&&state.arcDrafts.hao?'接著聊':'聊聊這幾天'}：${arcFor(state,id).title}`;if(status==='done-today')return '今天的故事先放在心上';if(status==='complete')return '回望這七天';return '過幾天再聊這段'}
+function arcRecap(state,id){ensureArc(state);const records=Object.values(state.arcFlags[id]||{}).sort((a,b)=>a.day-b.day);if(!records.length)return '這段故事還沒開始。';return records.map(record=>`第 ${record.day} 天「${record.title}」\n${Array.isArray(record.turns)?record.turns.filter(t=>t&&typeof t.choice==='string'&&typeof t.reply==='string').map(t=>`你：${t.choice}\n${t.reply}`).join('\n\n'):`你選擇「${record.choice}」。${record.text||''}`}\n${record.success?'事情有了進展。':'還留著下一步。'}`).join('\n\n')}
 function resolveArcChoice(state,id,index,roll=arcDice(),propagationRoll=arcDice()){
  ensureArc(state);const def=ARC_DEFINITIONS[id],chapter=arcFor(state,id),option=chapter?.choices[index];if(state.finished||!def||!chapter||!option)throw Error('這段故事目前無法選擇');if(state.arcToday[id]===state.day)throw Error('今天已經聊過這段故事');
+ return commitArcChoice(state,id,chapter,option,roll,propagationRoll);
+}
+function commitArcChoice(state,id,chapter,option,roll,propagationRoll){
+ const def=ARC_DEFINITIONS[id];
  const kind=option.good&&option.principles.length>0,odds=typeof chapter.odds==='function'?chapter.odds(state,arcLuck(state)):chapter.odds??.8,success=option.good&&roll<odds,eventId=`event-${++state.eventSerial}`;
  state.arcToday[id]=state.day;state.arcFlags[id][state.day]={day:state.day,title:chapter.title,choice:option.label,success,kind,principles:[...option.principles],theme:def.theme,text:success?option.warm:option.rough};
  state.events.push({id:eventId,title:chapter.title,day:state.day,scene:state.scene,choice:option.label,success,parent:null,owner:id,kind,arc:true});
  state.npcMemory[id]??=[];state.npcMemory[id].push({eventId,title:chapter.title,day:state.day,choice:option.label,success,kind,arc:true});
  if(kind){state.kindness=(state.kindness||0)+1;state.principles=[...new Set([...(state.principles||[]),...option.principles])];state.links.push({from:'player',to:id,action:chapter.title,origin:eventId,id:eventId});if(success&&propagationRoll<.35){const others=Object.keys(ARC_DEFINITIONS).filter(other=>other!==id),to=others[(state.day+state.eventSerial)%others.length],nextId=`event-${++state.eventSerial}`;state.links.push({from:id,to,action:`${chapter.title}後主動分享`,origin:eventId,id:nextId});state.events.push({id:nextId,title:'居民傳遞善意',day:state.day,scene:state.scene,success:true,parent:eventId,arc:true});state.community=(state.community||0)+1}}
- const text=success?option.warm:option.rough;return {type:'arc',id,title:chapter.title,text,success,kind,principles:[...option.principles],theme:def.theme};
+ delete state.arcDrafts[id];
+ const text=success?option.warm:option.rough;return {type:'arc',id,eventId,choice:option.label,title:chapter.title,text,success,kind,principles:[...option.principles],theme:def.theme};
 }
-window.LUMINA_ARCS={definitions:ARC_DEFINITIONS,ensureArc,arcFlag,arcCount,arcLuck,arcStatus,arcFor,arcPrompt,arcRecap,resolveArcChoice};
+function haoConversation(state){
+ const chapter=arcFor(state,'hao');if(state.finished||!chapter)return null;
+ const number=arcCount(state,'hao')+1,script=HAO_DIALOGUE[number-1],picks=state.arcDrafts.hao?.choices||[],turn=picks.length,history=[];
+ if(turn>=1)history.push({choice:chapter.choices[picks[0]].label,reply:script.replies[picks[0]]});
+ if(turn>=2)history.push({choice:script.choices[picks[1]].label,reply:script.choices[picks[1]].reply});
+ const text=turn===0?chapter.text:turn===1?`${history[0].reply}\n\n${script.prompt}`:`${history[1].reply}\n\n${script.closing}`;
+ return {chapter:number,title:chapter.title,turn,text,history,choices:turn===0?chapter.choices:turn===1?script.choices:script.final};
+}
+function advanceHaoConversation(state,index,expectedTurn,roll,propagationRoll){
+ const view=haoConversation(state);if(!view||view.turn!==expectedTurn||!Number.isInteger(index)||index<0||index>=view.choices.length)throw Error('這輪對話已更新，請重新開啟談心');
+ const draft=state.arcDrafts.hao,picks=[...(draft?.choices||[]),index];
+ if(view.turn<2){state.arcDrafts.hao={chapter:view.chapter,day:draft?.day??state.day,choices:picks};return {complete:false,view:haoConversation(state)}}
+ const chapter=arcFor(state,'hao'),final=view.choices[index];
+ const option={...final,principles:final.good?[...new Set([...chapter.choices[picks[0]].principles,...final.principles])]:[]};
+ const result=commitArcChoice(state,'hao',chapter,option,roll??arcDice(),propagationRoll??arcDice());
+ const turns=[...view.history,{choice:final.label,reply:result.text}],choice=turns.map(turn=>turn.choice).join(' → '),record=state.arcFlags.hao[state.day];
+ Object.assign(record,{turns,choice});
+ state.events.find(event=>event.id===result.eventId).choice=choice;
+ state.npcMemory.hao.find(memory=>memory.eventId===result.eventId).choice=choice;
+ return {...result,complete:true,turns};
+}
+window.LUMINA_ARCS={definitions:ARC_DEFINITIONS,ensureArc,arcFlag,arcCount,arcLuck,arcStatus,arcFor,arcPrompt,arcRecap,resolveArcChoice,haoConversation,advanceHaoConversation};

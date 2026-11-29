@@ -487,5 +487,5 @@
     if (canWalk(xPercent, nextY)) yPercent = nextY;
     return [xPercent, yPercent];
   }
-  root.LUMINA_TILEMAP = { cols, rows, tile, width, height, ground, solid, buildings, canWalk, move, cameraFor, screenPoint, draw, drawMinimap, drawOverview };
+  root.LUMINA_TILEMAP = { cols, rows, tile, width, height, ground, solid, buildings, canWalk, move, cameraFor, screenPoint, draw, drawActor, drawMinimap, drawOverview };
 })(typeof window === 'undefined' ? globalThis : window);

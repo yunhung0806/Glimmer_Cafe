@@ -871,6 +871,32 @@ kbd { font: inherit; color: #e5c695; margin-inline-start: 3px; }
 #map[data-period=afternoon]::before{content:'';position:absolute;inset:0;z-index:4;background:#dbb67612;pointer-events:none}
 #map .object[data-hotkey=""]::after{display:none}
 #map .object[data-object-id="joint-board"]{border-color:#f5d58e;background:#344b62ee;box-shadow:0 0 16px #f6ca7c88}
+
+/* The room canvas paints the furniture and residents; markers are small pixel UI labels. */
+.game-screen #map:not([data-scene=town]) .object,
+.game-screen #map:not([data-scene=town]) .object:not(.npc),
+.game-screen #map:not([data-scene=town]) .object.npc{
+  display:flex;width:auto;min-width:0;max-width:94px;height:auto;min-height:0;
+  padding:3px 5px;gap:0;justify-content:center;align-items:center;
+  border:2px solid #f3dfa8;border-radius:0;background:#263c37e9!important;
+  box-shadow:3px 3px 0 #23302eaa!important;backdrop-filter:none;
+  color:#fff1c9;line-height:1.15;text-align:center;image-rendering:pixelated;
+}
+.game-screen #map:not([data-scene=town]) .object.npc{
+  transform:translate(-50%,4px);background-image:none!important;
+  background-color:#57496a!important;border-color:#f1cfa8;
+}
+.game-screen #map:not([data-scene=town]) .object span{display:none!important}
+.game-screen #map:not([data-scene=town]) .object b,
+.game-screen #map:not([data-scene=town]) .object:not(.npc) b{
+  padding:0;background:none;font-size:clamp(9px,1vw,12px);line-height:1.15;
+  font-weight:700;white-space:normal;text-shadow:1px 1px #182923;
+}
+.game-screen #map:not([data-scene=town]) .object:after{
+  right:-9px;top:-10px;width:18px;height:18px;line-height:14px;
+  border:2px solid #f1d9a0;border-radius:0;background:#9c684b;
+  font-size:11px;box-shadow:2px 2px 0 #212c2baa;
+}
 .story-filters{display:grid;grid-template-columns:auto minmax(110px,1fr);align-items:center;gap:6px 9px;margin:10px 0;padding:9px;border:1px solid #c8ad7966;border-radius:8px;background:#213b3988}
 .story-filters label{color:#f0ddb8;font-size:.76rem}
 .story-filters input,.story-filters select{width:100%;min-width:0;padding:7px 8px;border:1px solid #c8ad79;border-radius:6px;background:#18332f;color:#fff1d5;font:inherit;font-size:.78rem}

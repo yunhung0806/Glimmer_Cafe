@@ -22,7 +22,7 @@ function boot(options={}){
   const data=options.storage||new Map(),fetchImpl=options.fetch||(async path=>({json:async()=>path==='/api/config'?{mode:'離線備援'}:{mode:'離線備援',intent:'talk',emotion:'neutral',reply:'我聽見了。'}}));
   const context={document,location:{search:options.search??'?test=1'},URLSearchParams,localStorage:{getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value)},fetch:fetchImpl,requestAnimationFrame(){},confirm:()=>true};
   context.window=context;vm.createContext(context);
-  for(const file of ['src/world.js','src/life-events.js','src/story.js','src/arcs.js','src/week.js','src/npc-actions.js','src/endings.js','src/offline.js','src/tilemap.js','game.js'])vm.runInContext(fs.readFileSync(new URL(`../${file}`,import.meta.url),'utf8'),context,{filename:file});
+  for(const file of ['src/world.js','src/life-events.js','src/story.js','src/arcs.js','src/week.js','src/npc-actions.js','src/endings.js','src/atlas.js','src/offline.js','src/tilemap.js','game.js'])vm.runInContext(fs.readFileSync(new URL(`../${file}`,import.meta.url),'utf8'),context,{filename:file});
   function pressKey(key,options={}){
     const event={key,target:ids.get('map'),preventDefault(){this.defaultPrevented=true},...options};
     for(const handler of keyHandlers)handler(event);
@@ -224,6 +224,69 @@ test('a trusted resident remembers a private concern after reload and the next d
  vm.runInContext("state.day=2;save();openPerson('an')",loaded.context);
  assert.match(loaded.ids.get('speech').textContent,/未確認的地方標在巡園圖上/);
  assert.equal(vm.runInContext('state.npcMemory.an.filter(record=>record.eventId==="confidence-an").length',loaded.context),1);
+});
+
+test('the quest panel tracks all residents and the atlas survives a new week',()=>{
+ const storage=new Map(),{context,ids}=boot({storage});
+ vm.runInContext("enter('cafe');LUMINA_STORY.resolveStoryChoice(state,'rain',0,.1,.9);save();state.day=2;save();render()",context);
+ assert.equal(ids.get('residentPlan').children.length,7);
+ assert.match(ids.get('residentPlan').children[0].textContent,/許浩.*咖啡館.*0 \/ 7/);
+ assert.match(ids.get('residentPlan').children.at(-1).textContent,/雨後的回信/);
+ assert.match(ids.get('atlasCount').textContent,/1 \/ 68 事件/);
+ vm.runInContext('restartGame()',context);
+ assert.equal(vm.runInContext('Object.keys(state.storyFlags).length',context),0);
+ assert.match(ids.get('atlasCount').textContent,/1 \/ 68 事件/);
+ const loaded=boot({storage});
+ assert.match(loaded.ids.get('atlasCount').textContent,/1 \/ 68 事件/);
+});
+
+test('clearing old atlas branches keeps the current week and asks first',()=>{
+ const storage=new Map(),{context,ids}=boot({storage});
+ vm.runInContext("enter('cafe');LUMINA_STORY.resolveStoryChoice(state,'rain',0,.1,.9);save();restartGame();enter('cafe');LUMINA_STORY.resolveStoryChoice(state,'rain',2,.1,.9);save()",context);
+ assert.equal(vm.runInContext("LUMINA_ATLAS.read(localStorage).filter(entry=>entry.id==='rain').length",context),2);
+ context.confirm=()=>false;ids.get('clearAtlas').onclick();
+ assert.equal(vm.runInContext("LUMINA_ATLAS.read(localStorage).filter(entry=>entry.id==='rain').length",context),2);
+ context.confirm=()=>true;ids.get('clearAtlas').onclick();
+ assert.equal(vm.runInContext("LUMINA_ATLAS.read(localStorage).filter(entry=>entry.id==='rain').length",context),1);
+ assert.equal(vm.runInContext('state.storyFlags.rain.kind',context),false);
+});
+
+test('a confidence changes the next chapter and leaves a public scene trace',()=>{
+ const storage=new Map(),{context,ids}=boot({storage});
+ vm.runInContext("enter('park');state.npcTrust.an=2;LUMINA_NPC_ACTIONS.resolveNpcAction(state,'an','confidence');state.day=2;save();render()",context);
+ assert.match(vm.runInContext("LUMINA_ARCS.arcFor(state,'an').text",context),/未確認的地方標在巡園圖上/);
+ assert.ok(vm.runInContext("objects().some(object=>object.id==='scene-echo')",context));
+ vm.runInContext("interact(objects().find(object=>object.id==='scene-echo'))",context);
+ assert.match(ids.get('speech').textContent,/巡園圖把尚未確認安全的位置圈出來/);
+ const loaded=boot({storage});
+ assert.match(vm.runInContext("LUMINA_ARCS.arcFor(state,'an').text",loaded.context),/未確認的地方標在巡園圖上/);
+});
+
+test('opening-night modes change each prepared resident response and keep a snapshot',()=>{
+ const {context}=boot();
+ vm.runInContext("state.day=7;state.scene='cafe';state.weekProjects.hao={choice:1,day:3};state.weekProjects.an={choice:0,day:3}",context);
+ const publicLines=vm.runInContext('LUMINA_WEEK.gatheringLines(state,0).join("\\n")',context);
+ const quietLines=vm.runInContext('LUMINA_WEEK.gatheringLines(state,1).join("\\n")',context);
+ assert.match(publicLines,/許浩先在杯墊畫下/);assert.match(publicLines,/陳安帶大家核對/);
+ assert.match(quietLines,/許浩把畫簿放在窗邊/);assert.match(quietLines,/陳安把地圖攤在門邊/);
+ assert.notEqual(publicLines,quietLines);
+ vm.runInContext('LUMINA_WEEK.resolveGathering(state,1);state.weekProjects.hao.choice=0',context);
+ assert.equal(vm.runInContext('LUMINA_WEEK.gatheringLines(state).join("\\n")',context),quietLines);
+ assert.match(vm.runInContext('LUMINA_ENDINGS.storyEnding(state).epilogues.join("\\n")',context),/沒有人需要當晚說完故事/);
+});
+
+test('a carried neighbor action survives a middle-round reload and reaches the ending',()=>{
+ const storage=new Map(),first=boot({storage});
+ vm.runInContext("state.day=2;state.events.push({id:'neighbor-act',day:1,title:'雨天借傘',owner:'hao'});state.links.push({id:'neighbor-link',origin:'neighbor-act',from:'hao',to:'ning'});enter('school');openResidentArc('ning')",first.context);
+ first.elements.filter(element=>element.id==='eventChoices').at(-1).children[0].onclick();
+ const loaded=boot({storage});vm.runInContext("openResidentArc('ning')",loaded.context);
+ assert.match(loaded.elements.filter(element=>element.id==='eventChoices').at(-1).children[0].textContent,/可求助的提示/);
+ loaded.elements.filter(element=>element.id==='eventChoices').at(-1).children[0].onclick();
+ loaded.elements.filter(element=>element.id==='eventChoices').at(-1).children[0].onclick();
+ assert.match(vm.runInContext('state.arcFlags.ning[2].crossImpact',loaded.context),/提示留在教室/);
+ vm.runInContext("state.day=7;state.scene='cafe';save()",loaded.context);
+ assert.match(vm.runInContext('LUMINA_WEEK.gatheringLines(state).join("\\n")',loaded.context),/可求助的提示留在教室/);
+ assert.match(vm.runInContext('LUMINA_ENDINGS.storyEnding(state).epilogues.join("\\n")',loaded.context),/可求助的提示留在教室/);
 });
 
 test('main dialogue resumes after Escape and reload, then records all three responses once',()=>{

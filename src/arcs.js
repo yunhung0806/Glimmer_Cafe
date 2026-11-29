@@ -385,12 +385,24 @@ function arcFor(state,id){
  if(previous)text=`${arcLead(state,id)}\n\n${text}`;
  const project=state.weekProjects?.[id];
  if(project&&globalThis.LUMINA_WEEK&&index>=4)text+=`\n\n${LUMINA_WEEK.projects[id].choices[project.choice].display}${id==='hao'?'他':'她'}仍知道第七天可以選擇帶什麼來。`;
+ const confidence=state.npcActionFlags?.[`confidence-${id}`],last=arcLatest(state,id,state.day+1);
+ if(confidence?.day<state.day&&(!last||last.day<=confidence.day))text+=`\n\n${globalThis.LUMINA_NPC_ACTIONS?.confidences[id]?.next||''}`;
  return {...chapter,choices,text,theme:def.theme};
 }
 function arcPrompt(state,id){const status=arcStatus(state,id);if(status==='ready')return `${state.arcDrafts[id]?'接著聊':'聊聊這幾天'}：${arcFor(state,id).title}`;if(status==='done-today')return '今天的故事先放在心上';if(status==='complete')return '回望這七天';return '過幾天再聊這段'}
 function arcLatest(state,id,beforeDay=8){return Object.values(ensureArc(state).arcFlags[id]||{}).filter(record=>record.day<beforeDay).sort((a,b)=>b.day-a.day)[0]||null}
 function arcLead(state,id,beforeDay=state.day){const record=arcLatest(state,id,beforeDay);return record?`上次談到「${record.title}」時，你選擇「${record.choice}」。${record.text||'這段談話仍留在彼此心裡。'}`:''}
 function arcRecap(state,id){ensureArc(state);const records=Object.values(state.arcFlags[id]||{}).sort((a,b)=>a.day-b.day);if(!records.length)return '這段故事還沒開始。';return records.map(record=>`第 ${record.day} 天「${record.title}」\n${Array.isArray(record.turns)?record.turns.filter(t=>t&&typeof t.choice==='string'&&typeof t.reply==='string').map(t=>`你：${t.choice}\n${t.reply}`).join('\n\n'):`你選擇「${record.choice}」。${record.text||''}`}\n${record.success?'事情有了進展。':'還留著下一步。'}`).join('\n\n')}
+const ARC_CROSS_NAMES={hao:'許浩',ning:'子寧',yu:'雨柔',an:'陳安',mei:'美玲',gran:'周奶奶'};
+const ARC_CROSS={
+ hao:{intro:'許浩把那件事記在杯墊背面，問自己能不能也替來客留一點空間。',label:'問他想怎麼把這份關心留在咖啡館',reply:'他留下一張空白杯墊，讓需要的人自己決定要不要寫。',impact:'許浩把杯墊留在窗邊，來客可以自己決定是否寫下一句話。'},
+ ning:{intro:'子寧聽完後想起班上也有人不敢開口，問你能不能從一道題開始。',label:'陪她把這份經驗改成一道可求助的提示',reply:'她在題目旁添上「可以問我從哪一步開始」。',impact:'子寧把一頁可求助的提示留在教室，讓下一位同學知道可以開口。'},
+ yu:{intro:'雨柔聽見鄰居的需要，擔心一時熱心會變成做不到的承諾。',label:'陪她寫下自己能持續做到的分享時段',reply:'她只寫確定能準備的份量，沒有替別人許願。',impact:'雨柔把可持續的分享時段寫清楚，晚到的人也知道何時能來。'},
+ an:{intro:'陳安把那件事記進巡園簿，先問哪些地方需要確認安全。',label:'陪他核對可以邀居民走的安全路線',reply:'他先標出未確認的路段，再邀人走已檢查過的地方。',impact:'陳安把安全路線貼在公園入口，仍待修繕的位置清楚標著提醒。'},
+ mei:{intro:'美玲想替街坊接住這份好意，又怕當眾說出別人的難處。',label:'和她整理只公開當事人同意的互助訊息',reply:'她把私事收回抽屜，只留下願意公開的求助方式。',impact:'美玲的留言板只留下經同意的訊息，求助者仍能保有自己的界線。'},
+ gran:{intro:'周奶奶想起老街也有人曾這樣幫忙，卻不願替那個人說完故事。',label:'請她先問故事主人，再留下可以分享的片段',reply:'她把沒有取得同意的照片收回盒裡，留一格給本人補上。',impact:'周奶奶只帶出取得同意的老街故事，照片背面留著主人可自行補寫的位置。'}
+};
+function incomingArcStory(state,id,origin){const matches=(state.links||[]).map(link=>({link,event:(state.events||[]).find(event=>event.id===link.origin)})).filter(({link,event})=>link.to===id&&link.from&&link.from!=='player'&&link.from!==id&&event?.day<state.day&&(origin===undefined||link.origin===origin));return matches.sort((a,b)=>b.event.day-a.event.day)[0]||null}
 function resolveArcChoice(state,id,index,roll=arcDice(),propagationRoll=arcDice()){
  ensureArc(state);const def=ARC_DEFINITIONS[id],chapter=arcFor(state,id),option=chapter?.choices[index];if(state.finished||!def||!chapter||!option)throw Error('這段故事目前無法選擇');if(state.arcToday[id]===state.day)throw Error('今天已經聊過這段故事');
  return commitArcChoice(state,id,chapter,option,roll,propagationRoll);
@@ -409,26 +421,30 @@ function residentConversation(state,id){
  const chapter=arcFor(state,id);if(state.finished||!chapter)return null;
  const number=arcCount(state,id)+1,script=id==='hao'?HAO_DIALOGUE[number-1]:RESIDENT_DIALOGUE[id]?.[number-1];
  if(!script)return null;
- const picks=state.arcDrafts[id]?.choices||[],turn=picks.length,history=[];
+ const draft=state.arcDrafts[id],picks=draft?.choices||[],turn=picks.length,history=[];
+ const incoming=draft?(typeof draft.crossOrigin==='string'?incomingArcStory(state,id,draft.crossOrigin):null):incomingArcStory(state,id),cross=incoming&&ARC_CROSS[id],source=incoming&&ARC_CROSS_NAMES[incoming.link.from]||'一位居民';
+ const middle=script.choices.map(option=>({...option}));
+ if(cross)middle[0]={label:cross.label,reply:`${source}因「${incoming.event.title}」來找過你。${cross.reply}`};
  if(turn>=1){
   const opening=id==='hao'?chapter.choices[picks[0]]:script.opening[picks[0]];
   const previous=arcFlag(state,id,number-1),carry=id!=='hao'&&previous&&Number.isInteger(previous.finalIndex)?script.carry?.[previous.finalIndex]:null;
   history.push({choice:opening.label,reply:(id==='hao'?script.replies[picks[0]]:opening.reply)+(carry?`\n\n${carry}`:'')});
  }
- if(turn>=2)history.push({choice:script.choices[picks[1]].label,reply:script.choices[picks[1]].reply});
- const text=turn===0?chapter.text:turn===1?`${history[0].reply}\n\n${script.prompt}`:`${history[1].reply}\n\n${script.closing}`;
- return {chapter:number,title:chapter.title,turn,text,history,choices:turn===0?(id==='hao'?chapter.choices:script.opening):turn===1?script.choices:id==='hao'?script.final:chapter.choices};
+ if(turn>=2)history.push({choice:middle[picks[1]].label,reply:middle[picks[1]].reply});
+ const text=turn===0?`${chapter.text}${cross?`\n\n${source}因「${incoming.event.title}」來找過你。${cross.intro}`:''}`:turn===1?`${history[0].reply}\n\n${script.prompt}`:`${history[1].reply}\n\n${script.closing}`;
+ return {chapter:number,title:chapter.title,turn,text,history,crossOrigin:incoming?.link.origin||null,choices:turn===0?(id==='hao'?chapter.choices:script.opening):turn===1?middle:id==='hao'?script.final:chapter.choices};
 }
 function advanceResidentConversation(state,id,index,expectedTurn,roll,propagationRoll){
  const view=residentConversation(state,id);
  if(!view||view.turn!==expectedTurn||!Number.isInteger(index)||index<0||index>=view.choices.length)throw Error('這輪對話已更新，請重新開啟談心');
  const draft=state.arcDrafts[id],picks=[...(draft?.choices||[]),index];
- if(view.turn<2){state.arcDrafts[id]={chapter:view.chapter,day:draft?.day??state.day,choices:picks};return {complete:false,view:residentConversation(state,id)}}
+ if(view.turn<2){state.arcDrafts[id]={chapter:view.chapter,day:draft?.day??state.day,choices:picks,crossOrigin:draft&&Object.hasOwn(draft,'crossOrigin')?draft.crossOrigin:view.crossOrigin};return {complete:false,view:residentConversation(state,id)}}
  const chapter=arcFor(state,id),final=view.choices[index];
  const option=id==='hao'?{...final,principles:final.good?[...new Set([...chapter.choices[picks[0]].principles,...final.principles])]:[]}:final;
  const result=commitArcChoice(state,id,chapter,option,roll??arcDice(),propagationRoll??arcDice());
  const turns=[...view.history,{choice:final.label,reply:result.text}],choice=turns.map(turn=>turn.choice).join(' → '),record=state.arcFlags[id][state.day];
  Object.assign(record,{turns,choice,finalIndex:index});
+ if(view.crossOrigin&&picks[1]===0&&final.good){record.crossOrigin=view.crossOrigin;record.crossImpact=ARC_CROSS[id].impact;record.text+=` ${record.crossImpact}`;turns[2].reply+=`\n\n${record.crossImpact}`;result.text+=`\n\n${record.crossImpact}`;state.events.find(event=>event.id===result.eventId).arcOutcome=record.text}
  state.events.find(event=>event.id===result.eventId).choice=choice;
  state.npcMemory[id].find(memory=>memory.eventId===result.eventId).choice=choice;
  return {...result,complete:true,turns};

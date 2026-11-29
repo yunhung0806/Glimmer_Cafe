@@ -47,6 +47,16 @@
           <div id="questDetails" class="quest-details">
             <h2 id="questTitle">微光咖啡館的七天</h2>
             <p id="storyPreparation" class="story-preparation"></p>
+            <details class="story-details">
+              <summary>六位居民的今日進度</summary>
+              <div id="residentPlan" class="story-list"></div>
+            </details>
+            <details class="story-details">
+              <summary>已讀故事圖鑑 <span id="atlasCount"></span></summary>
+              <p class="atlas-note">重新遊玩會保留已讀分支；本週選擇與結局仍以目前存檔為準。</p>
+              <div id="storyAtlas" class="story-list"></div>
+              <button id="clearAtlas" class="quiet-action" type="button">清除歷次已讀紀錄</button>
+            </details>
             <section aria-labelledby="progressTitle">
               <h3 id="progressTitle">遊戲進度</h3>
               <p class="progress-caption"><strong id="progressDay">第 1 天</strong><span id="daysCompleted">已完成 0 / 7 天</span></p>
@@ -137,7 +147,7 @@
         <div><dt>探索小鎮</dt><dd>使用 WASD 或方向鍵移動。走近地標、人物或事件後按 E 互動。</dd></div>
         <div><dt>查看地圖</dt><dd>左上角小地圖顯示附近街區。點小地圖或按 M 開關小鎮全地圖。</dd></div>
         <div><dt>室內互動</dt><dd>點擊場景中的頭像或標記，也可以按標記上的數字。對話時可選擇回應或輸入文字，按 Esc 關閉。</dd></div>
-        <div><dt>經營與進度</dt><dd>在咖啡館用咖啡機營業、補充原料；雜貨店可買點心或準備互助包；學校每天可在練習桌留下一張練習卡；公園每天可在志工工具箱選擇清理步道或照料花圃。按 B 開關背包，查看金錢和物資。點小地圖下方的任務提示可展開進度。用「結束今天」推進七天故事。</dd></div>
+        <div><dt>經營與進度</dt><dd>在咖啡館用咖啡機營業、補充原料；雜貨店可買點心或準備互助包；學校每天可在練習桌留下一張練習卡；公園每天可在志工工具箱選擇清理步道或照料花圃。按 B 開關背包，查看金錢和物資。點小地圖下方的任務提示，可查看六位居民的去向、待接續事件及跨週已讀圖鑑。用「結束今天」推進七天故事。</dd></div>
       </dl>
     </dialog>
 
@@ -169,6 +179,7 @@
   <script src="src/week.js"></script>
   <script src="src/npc-actions.js"></script>
   <script src="src/endings.js"></script>
+  <script src="src/atlas.js"></script>
   <script src="src/offline.js"></script>
   <script src="src/tilemap.js"></script>
   <script src="game.js"></script>

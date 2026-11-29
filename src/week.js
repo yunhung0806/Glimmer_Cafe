@@ -31,10 +31,18 @@ function resolveProject(state,id,index){
  const choice=WEEK_PROJECTS[id].choices[index];if(!choice)throw Error('請選擇準備方式');if(state.energy<choice.cost)throw Error('體力不足，先休息再來');
  state.energy-=choice.cost;state.time=Math.min(21,state.time+1);state.weekProjects[id]={choice:index,day:state.day};return choice.result;
 }
+const GATHERING_MODE_REACTIONS={
+ hao:['許浩先在杯墊畫下一片葉，說願意的人可以接著畫。','許浩把畫簿放在窗邊，只陪一位客人安靜畫完杯墊。'],
+ ning:['子寧邀大家各說一題曾經卡住的地方，沒有人被要求當場答對。','子寧把提示卡留在桌上，讓想看的人自己翻開。'],
+ yu:['雨柔說清分享桌能照顧的時間與份量，請大家一起把約定寫實。','雨柔把麵包與取用時間放在一旁，不催任何人說明需要。'],
+ an:['陳安帶大家核對散步路線，提醒仍需繞開的地方。','陳安把地圖攤在門邊，讓想走走的人自己看過提醒再出發。'],
+ mei:['美玲邀居民只分享願意公開的互助方法，私事仍留在店裡。','美玲留一盒空白便條，讓想求助的人晚些時候再寫。'],
+ gran:['周奶奶請大家補上今天的街角故事，不替照片裡的人代言。','周奶奶把空白相框留在燈下，聽完別人說話才慢慢寫下一句。']
+};
 function gatheringLines(state,choice=state.gathering?.choice??0){
  ensureWeek(state);if(state.gathering)return [...state.gathering.lines];const lines=[choice===0?'你把桌椅排成一圈，請大家輪流說一件這週想留下的事。':'你不安排輪流發言，只把燈留亮，讓大家依自己的步調坐下。'];
  for(const [id,name,absent] of [['hao','許浩','許浩帶著尚未完成的畫簿坐在窗邊。你沒有替他展示還沒準備好的作品。'],['ning','子寧','子寧的提示卡還沒準備好，你留了一個空資料夾，告訴她不急著交出來。'],['yu','雨柔','分享桌尚未試辦，雨柔這晚先來坐坐，沒有被要求帶來麵包。'],['an','陳安','陳安沒有帶散步地圖；他只提醒大家，還沒確認安全的長椅暫時不要坐。'],['mei','美玲','美玲沒有帶店裡的便條；她讓想求助的人私下到櫃台找她。'],['gran','周奶奶','周奶奶把照片留在盒中，今晚先聽大家說起現在的街道。']]){
-  const project=state.weekProjects[id];lines.push(project?`${name}：${WEEK_PROJECTS[id].choices[project.choice].display}`:absent);
+  const project=state.weekProjects[id];lines.push(project?`${name}：${WEEK_PROJECTS[id].choices[project.choice].display}`:absent);if(project)lines.push(GATHERING_MODE_REACTIONS[id][choice]);
  }
  if(state.storyFlags?.['rain-after']?.success)lines.push('許浩談起那封已經寄出的信，這次沒有急著轉開話題。');
  if(state.storyFlags?.['exam-after']?.success)lines.push('子寧邀另一位同學一起看筆記，先問對方卡在哪一步。');
@@ -42,9 +50,11 @@ function gatheringLines(state,choice=state.gathering?.choice??0){
  if(state.storyFlags?.['bench-after']?.success)lines.push('陳安在門邊邀大家下次去公園坐坐。');
  if(state.storyFlags?.['neighbors-after']?.success)lines.push('美玲帶來留言板上的便條，把尚待回應的需要留在桌角。');
  for(const [id,name] of [['hao','許浩'],['ning','子寧'],['yu','雨柔'],['an','陳安'],['mei','美玲'],['gran','周奶奶']]){const ripple=globalThis.LUMINA_STORY?.townRippleLine(state,id);if(ripple)lines.push(`${name}：${ripple}`)}
+ for(const [id,name] of [['hao','許浩'],['ning','子寧'],['yu','雨柔'],['an','陳安'],['mei','美玲'],['gran','周奶奶']]){const bridge=Object.values(state.arcFlags?.[id]||{}).filter(record=>record?.crossImpact).sort((a,b)=>b.day-a.day)[0];if(bridge)lines.push(`${name}延續街坊的幫助：${bridge.crossImpact}`)}
  for(const [id,name] of [['hao','許浩'],['ning','子寧'],['yu','雨柔'],['an','陳安'],['mei','美玲'],['gran','周奶奶']]){if(state.npcActionFlags?.[`confidence-${id}`])lines.push(`${name}：${LUMINA_NPC_ACTIONS.confidences[id].gathering}`)}
  if(state.memoryClues?.length>=6)lines.push('你記得那些被允許聽見的往事，沒有把別人的秘密當成聚會的話題。');
  lines.push(Object.keys(state.weekProjects).length===6?'六份準備在同一個晚上相遇。每一份都保留了主人的意願，也替下一個人留了位置。':Object.keys(state.weekProjects).length>=3?'幾份準備在同一個晚上相遇；尚未完成的部分，大家也替下次留了位置。':'桌邊仍有空位。沒完成的事沒有被說成完成，大家把下一次的時間留了下來。');
+ lines.push(choice===0?'大家把願意公開的下一步寫在同一張紙上，約好下週各自照顧其中一小件。':'沒有人需要當晚說完故事；你把燈留亮，也把下一次能回來坐的位置留下。');
  return lines;
 }
 function resolveGathering(state,choice){ensureWeek(state);if(state.finished||state.day!==7||state.scene!=='cafe'||state.gathering||![0,1].includes(choice))throw Error('現在無法開始開放夜');const lines=gatheringLines(state,choice);state.gathering={day:7,choice,lines};return lines.join('\n\n')}

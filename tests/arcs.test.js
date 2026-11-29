@@ -11,6 +11,45 @@ function setup(){
  return {state,api:context.LUMINA_ARCS,context};
 }
 
+test('an incoming resident action changes the middle choice and leaves a saved consequence for all six',()=>{
+ for(const id of ['hao','ning','yu','an','mei','gran']){
+  const {state,api}=setup(),from=id==='hao'?'ning':'hao';state.day=2;
+  state.events.push({id:'neighbor-act',day:1,title:'一起照顧街角',owner:from});
+  state.links.push({id:'neighbor-link',origin:'neighbor-act',from,to:id});
+  assert.match(api.residentConversation(state,id).text,/一起照顧街角/);
+  api.advanceResidentConversation(state,id,0,0);
+  const middle=api.residentConversation(state,id);
+  assert.notEqual(middle.choices[0].label,api.definitions[id].chapters[0].title);
+  assert.match(middle.choices[0].label,/陪|問|整理|核對|分享/);
+  const loaded=JSON.parse(JSON.stringify(state));api.ensureArc(loaded);
+  assert.equal(api.residentConversation(loaded,id).choices[0].label,middle.choices[0].label);
+  api.advanceResidentConversation(loaded,id,0,1);api.advanceResidentConversation(loaded,id,0,2,0,1);
+  assert.ok(loaded.arcFlags[id][2].crossImpact);
+  assert.match(loaded.arcFlags[id][2].turns[1].reply,/一起照顧街角/);
+  assert.match(loaded.events.find(event=>event.owner===id&&event.arc).arcOutcome,/。/);
+ }
+});
+
+test('a conversation without an incoming action keeps its saved middle choices',()=>{
+ const {state,api}=setup();state.day=2;api.advanceResidentConversation(state,'ning',0,0);
+ const original=api.residentConversation(state,'ning').choices[0].label;
+ state.events.push({id:'late',day:1,title:'新消息',owner:'hao'});state.links.push({id:'link',origin:'late',from:'hao',to:'ning'});
+ assert.equal(api.residentConversation(state,'ning').choices[0].label,original);
+});
+
+test('a draft saved before cross-story support retains its original middle response',()=>{
+ const {state,api}=setup();state.day=2;state.arcDrafts.ning={chapter:1,day:2,choices:[0,0]};
+ state.events.push({id:'older',day:1,title:'街角幫忙',owner:'hao'});state.links.push({id:'link',origin:'older',from:'hao',to:'ning'});
+ const view=api.residentConversation(state,'ning');
+ assert.equal(view.turn,2);assert.doesNotMatch(view.history[1].reply,/街角幫忙/);
+});
+
+test('the resident may hear a neighbor and still decline a concrete follow-through',()=>{
+ const {state,api}=setup();state.day=2;state.events.push({id:'neighbor',day:1,title:'街角幫忙',owner:'hao'});state.links.push({id:'link',origin:'neighbor',from:'hao',to:'ning'});
+ api.advanceResidentConversation(state,'ning',0,0);api.advanceResidentConversation(state,'ning',0,1);api.advanceResidentConversation(state,'ning',2,2,0,1);
+ assert.equal(state.arcFlags.ning[2].crossImpact,undefined);
+});
+
 test('all seven main chapters support every three-round choice combination and both outcomes',()=>{
  for(let chapter=1;chapter<=7;chapter++)for(let a=0;a<3;a++)for(let b=0;b<3;b++)for(let c=0;c<3;c++)for(const roll of [0,.999]){
   const {state,api}=setup();

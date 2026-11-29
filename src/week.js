@@ -32,6 +32,7 @@ function gatheringLines(state,choice=state.gathering?.choice??0){
  if(state.storyFlags?.['bread-after']?.success)lines.push('雨柔提起店前的分享餐桌，和大家商量下週如何輪流照顧。');
  if(state.storyFlags?.['bench-after']?.success)lines.push('陳安在門邊邀大家下次去公園坐坐。');
  if(state.storyFlags?.['neighbors-after']?.success)lines.push('美玲帶來留言板上的便條，把尚待回應的需要留在桌角。');
+ for(const [id,name] of [['hao','許浩'],['ning','子寧'],['yu','雨柔'],['an','陳安'],['mei','美玲'],['gran','周奶奶']]){const ripple=globalThis.LUMINA_STORY?.townRippleLine(state,id);if(ripple)lines.push(`${name}：${ripple}`)}
  if(state.memoryClues?.length>=6)lines.push('你記得那些被允許聽見的往事，沒有把別人的秘密當成聚會的話題。');
  lines.push(Object.keys(state.weekProjects).length===3?'畫、提示卡和麵包在同一個晚上相遇。這些東西不是突然出現的，是你們幾天裡慢慢準備出來的。':'桌邊仍有空位。沒完成的事沒有被說成完成，大家把下一次的時間留了下來。');
  return lines;

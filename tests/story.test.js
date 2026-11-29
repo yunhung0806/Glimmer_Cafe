@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const context={};context.window=context;
-for(const file of ['world.js','story.js','npc-actions.js'])vm.runInNewContext(fs.readFileSync(new URL(`../src/${file}`,import.meta.url),'utf8'),context);
+for(const file of ['world.js','story.js','npc-actions.js','week.js','endings.js'])vm.runInNewContext(fs.readFileSync(new URL(`../src/${file}`,import.meta.url),'utf8'),context);
 const story=context.LUMINA_STORY;
 const fresh=()=>({day:1,scene:'cafe',energy:100,events:[],eventSerial:0,kindness:0,principles:[],links:[],community:0});
 test('completed NPC event stays completed and unlocks a later follow-up',()=>{
@@ -139,4 +139,34 @@ test('legacy choice records migrate for every authored story',()=>{
   const state=fresh();state.choiceSeen=['1-exam'];state.events=[{day:1,title:'考卷上的紅字',choice:'陪她找出不懂的題目',success:true}];
   story.ensureStory(state);
   assert.ok(state.storyFlags.exam);assert.equal(state.storyFlags.exam.owner,'ning');
+});
+test('all six residents have distinct three-clue memories and the same dialogue entry',()=>{
+ const memories=context.LUMINA_MEMORIES,ids=['ning','yu','hao','an','mei','gran'];
+ assert.equal(Object.keys(memories).length,6);
+ assert.equal(new Set(ids.map(id=>memories[id].title)).size,6);
+ for(const id of ids){assert.equal(memories[id].clues.length,3);assert.equal(context.LUMINA_NPC_ACTIONS.npcActionPrompts(fresh(),id)[2].id,'memory');assert.equal(context.LUMINA_NPC_ACTIONS.matchNpcAction(fresh(),id,'我想聽你的過去'),'memory')}
+});
+test('six life events have authored choices, outcomes, and different next-day premises',()=>{
+ const titles=['歸還錢包','遺失筆記','迷路小孩','生日訂單','受傷小鳥','客人失眠'];
+ for(const title of titles){const root=Object.values(story.storyDefinitions()).find(event=>event.title===title),state=fresh();state.scene=root.scene;
+  assert.ok(root.outcomes);assert.equal(root.choices.length,3);assert.match(root.description,/。/);
+  const first=story.resolveStoryChoice(state,root.id,0,.1,.9);assert.match(first.text,new RegExp(root.outcomes[0][0].slice(0,4)));
+  assert.match(story.npcStoryLine(state,root.owner,'原本台詞'),new RegExp(root.outcomes[0][0].slice(0,4)));
+  assert.match(story.npcRememberedReply(state,root.owner,'上次之後呢？','原本回覆'),new RegExp(root.outcomes[0][0].slice(0,4)));
+  state.day=2;const after=story.storyEvent(state,`${root.id}-after`);assert.ok(after.outcomes);assert.notEqual(after.description,story.storyDefinitions()[`${root.id}-after`].description);
+  assert.match(story.resolveStoryChoice(state,after.id,0,.1,.9).text,new RegExp(after.outcomes[0][0].slice(0,4)));
+  const delayed=fresh();delayed.scene=root.scene;assert.match(story.resolveStoryChoice(delayed,root.id,0,.99,.9).text,new RegExp(root.outcomes[0][1].slice(0,4)));delayed.day=2;assert.notEqual(story.storyEvent(delayed,after.id).description,after.description);
+  const personal=fresh();personal.scene=root.scene;assert.match(story.resolveStoryChoice(personal,root.id,2,.1,.9).text,new RegExp(root.outcomes[2][0].slice(0,4)));personal.day=2;assert.notEqual(story.storyEvent(personal,after.id).description,after.description);
+ }
+});
+test('a propagated action changes the recipient next day and is preserved at the gathering',()=>{
+ const state=fresh();story.resolveStoryChoice(state,'rain',0,.1,.1);
+ const link=state.links.find(item=>item.from==='hao');assert.ok(link);
+ assert.equal(story.townRippleLine(state,link.to),'');
+ state.day=2;state.scene={ning:'school',yu:'bakery',an:'park',mei:'shop',hao:'cafe',gran:'town'}[link.to];
+ const line=story.townRippleLine(state,link.to);assert.match(line,/雨天借傘/);assert.match(line,/我/);
+ assert.match(story.storyOffer(state,state.scene,[link.to]).description,/雨天借傘/);
+ assert.match(context.LUMINA_NPC_ACTIONS.resolveNpcAction(state,link.to,'checkin').text,/雨天借傘/);
+ state.day=7;assert.match(context.LUMINA_WEEK.gatheringLines(state).join(' '),/雨天借傘/);
+ assert.match(context.LUMINA_ENDINGS.storyEnding(state).epilogues.join(' '),/雨天借傘/);
 });

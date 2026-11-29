@@ -40,6 +40,25 @@ test('game boots, shows a story marker, and records an NPC memory through the sc
   assert.equal(ids.has('journal'),false);
   assert.equal(ids.has('principles'),false);
 });
+test('Chen An can share a memory and the clue survives reload',()=>{
+ const storage=new Map(),{context,ids}=boot({storage});
+ vm.runInContext("enter('park');openPerson('an');scriptedDialogue('an','可以聊聊你的過去嗎？','memory')",context);
+ assert.equal(vm.runInContext('state.scene',context),'memory');
+ assert.equal(ids.get('speaker').textContent,'父親的工具箱');
+ assert.equal(vm.runInContext("state.principles.includes('存好心')",context),true);
+ vm.runInContext("close();interact(objects().find(o=>o.id==='clue-0'))",context);
+ assert.equal(vm.runInContext("state.memoryClues.includes('an-0')",context),true);
+ const resumed=boot({storage});
+ assert.equal(vm.runInContext("state.memoryClues.includes('an-0')",resumed.context),true);
+});
+test('a recipient names a propagated act in the next-day dialogue after reload',()=>{
+ const storage=new Map(),{context}=boot({storage});
+ vm.runInContext("enter('cafe');LUMINA_STORY.resolveStoryChoice(state,'rain',0,.1,.1);state.day=2;state.scene='bakery';save()",context);
+ const resumed=boot({storage});
+ vm.runInContext("openPerson('yu')",resumed.context);
+ assert.match(resumed.ids.get('speech').textContent,/雨天借傘/);
+ assert.match(resumed.ids.get('speech').textContent,/預留了一份小麵包/);
+});
 
 test('main talk button disappears after the daily conversation and returns only for a new chapter',()=>{
  const {context,elements}=boot();

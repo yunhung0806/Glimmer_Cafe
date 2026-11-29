@@ -897,6 +897,22 @@ kbd { font: inherit; color: #e5c695; margin-inline-start: 3px; }
   border:2px solid #f1d9a0;border-radius:0;background:#9c684b;
   font-size:11px;box-shadow:2px 2px 0 #212c2baa;
 }
+.game-screen #map:not([data-scene=town]) .object::before{
+  content:'';position:absolute;left:calc(50% - 3px);top:-10px;width:6px;height:6px;
+  background:#f4dda7;box-shadow:-5px 5px 0 #f4dda7,5px 5px 0 #f4dda7,0 10px 0 #f4dda7;
+  pointer-events:none;
+}
+.game-screen #map:not([data-scene=town]) .object.near,
+.game-screen #map:not([data-scene=town]) .object:focus-visible{
+  outline:2px solid #ffe5a5;outline-offset:3px;filter:brightness(1.14);
+}
+.game-screen #map:not([data-scene=town]) .object[data-object-id="evening-meetup"],
+.game-screen #map:not([data-scene=town]) .object[data-object-id="joint-board"]{
+  border-color:#f2cf8b;background:#53445f!important;color:#fff2cf;
+}
+.game-screen #map:not([data-scene=town]) .object[data-object-id="joint-trace"]{
+  border-color:#9ed1aa;background:#294c48!important;color:#ecffe8;
+}
 .story-filters{display:grid;grid-template-columns:auto minmax(110px,1fr);align-items:center;gap:6px 9px;margin:10px 0;padding:9px;border:1px solid #c8ad7966;border-radius:8px;background:#213b3988}
 .story-filters label{color:#f0ddb8;font-size:.76rem}
 .story-filters input,.story-filters select{width:100%;min-width:0;padding:7px 8px;border:1px solid #c8ad79;border-radius:6px;background:#18332f;color:#fff1d5;font:inherit;font-size:.78rem}

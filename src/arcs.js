@@ -439,7 +439,8 @@ function residentConversation(state,id){
   history.push({choice:opening.label,reply:(id==='hao'?script.replies[picks[0]]:opening.reply)+(carry?`\n\n${carry}`:'')});
  }
  if(turn>=2)history.push({choice:middle[picks[1]].label,reply:middle[picks[1]].reply});
- const text=turn===0?`${chapter.text}${cross?`\n\n${source}因「${incoming.event.title}」來找過你。${cross.intro}`:''}`:turn===1?`${history[0].reply}\n\n${script.prompt}`:`${history[1].reply}\n\n${script.closing}`;
+ const jointNext=globalThis.LUMINA_JOINT?.nextDayLines(state,id).join('\n')||'';
+ const text=turn===0?`${chapter.text}${jointNext?`\n\n${jointNext}`:''}${cross?`\n\n${source}因「${incoming.event.title}」來找過你。${cross.intro}`:''}`:turn===1?`${history[0].reply}\n\n${script.prompt}`:`${history[1].reply}\n\n${script.closing}`;
  return {chapter:number,title:chapter.title,turn,text,history,crossOrigin:incoming?.link.origin||null,choices:turn===0?(id==='hao'?chapter.choices:script.opening):turn===1?middle:id==='hao'?script.final:chapter.choices};
 }
 function advanceResidentConversation(state,id,index,expectedTurn,roll,propagationRoll){

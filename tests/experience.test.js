@@ -42,6 +42,12 @@ test('each scene paints pixel floor and furnishings from its tile layout',()=>{
  }
 });
 
+test('shared-story trace labels sit on walkable indoor tiles',()=>{
+ const {interiors}=setup();
+ for(const [scene,x,y] of [['cafe',48,68],['school',50,76],['bakery',50,76],['shop',51,75],['park',45,70]])
+  assert.equal(interiors.canWalk(scene,x,y),true,`${scene} trace marker`);
+});
+
 test('six memory rooms have distinct furniture, safe entrances, and reachable clues',()=>{
  const {interiors}=setup(),signatures=new Set();
  for(const id of ['hao','ning','yu','an','mei','gran']){
@@ -85,15 +91,46 @@ test('story results paint distinct pixels and resident patrols stay on open tile
  }
 });
 
-test('five distinct pair scenes unlock only when residents meet and have talked',()=>{
- const {joint,state}=setup();assert.equal(joint.candidates(state,Object.keys(state.counts)).length,5);
+test('all fifteen distinct pair scenes unlock only when residents meet and have talked',()=>{
+ const {joint,state}=setup();assert.equal(joint.candidates(state,Object.keys(state.counts)).length,15);
+ const pairs=Object.values(joint.stories).map(story=>[...story.people].sort().join('-'));
+ assert.equal(new Set(pairs).size,15);
  for(const [id,story] of Object.entries(joint.stories)){
+  assert.equal(story.first.length,3,id);
+  assert.equal(story.choices.length,3,id);
+  assert.equal(story.outcomes.length,3,id);
+  assert.equal(story.outcomes[0].length,2,id);
+  assert.equal(story.outcomes[1].length,2,id);
+  assert.equal(story.outcomes[2].length,1,id);
   state.day=story.day;
   assert.equal(joint.view(state,id,story.people).choices.length,3);
   state.day=story.day-1;assert.equal(joint.available(state,id,story.people),false);
   state.day=story.day;assert.equal(joint.available(state,id,story.people),true);
   assert.equal(joint.available(state,id,[story.people[0]]),false);
   state.counts[story.people[1]]=1;assert.equal(joint.available(state,id,story.people),false);state.counts[story.people[1]]=2;
+ }
+});
+
+test('every pair outcome leaves a scene trace and an authored next encounter',()=>{
+ const scenes=['cafe','school','bakery','shop','park'];
+ for(const [id,story] of Object.entries(setup().joint.stories))for(const [choice,roll] of [[0,.1],[0,.9],[1,.1],[1,.9],[2,.1]]){
+  const {joint,state,interiors}=setup();state.day=story.day;
+  joint.advance(state,id,0,0,story.people);
+  joint.advance(state,id,choice,1,story.people,roll);
+  const trace=scenes.flatMap(scene=>joint.traces(state,scene).map(item=>({...item,scene}))).find(item=>item.id===id);
+  assert.ok(trace,`${id} choice ${choice} trace`);
+  assert.equal(trace.acted,choice!==2);
+  assert.equal(trace.success,choice!==2&&roll<.75);
+  const pixels=[];const context={fillRect(x,y,w,h){pixels.push([this.fillStyle,x,y,w,h])}};
+  interiors.draw({getContext:()=>context},trace.scene,15,75,'down',-1,[],state);
+  assert.ok(pixels.some(([color])=>color===(choice===2?'#8ca2a1':roll<.75?'#79ae89':'#cd9a6b')),`${id} visible result`);
+  if(story.day<7){
+   state.day++;
+   const first=joint.nextDayLines(state,story.people[0]),second=joint.nextDayLines(state,story.people[1]);
+   assert.ok(first.length&&second.length,`${id} next encounter`);
+   assert.notEqual(first[0],second[0],`${id} individual voices`);
+   assert.notEqual(first[0],state.jointFlags[id].outcome,`${id} consequence beyond recap`);
+  }
  }
 });
 
@@ -108,6 +145,12 @@ test('a pair discussion resumes after serialization and carries success into bot
  assert.equal(resumed.community,1);assert.equal(resumed.links.length,3);
  assert.equal(joint.view(resumed,id,present),null);
  assert.throws(()=>joint.advance(resumed,id,0,1,present));
+});
+
+test('the shared-story board offers a saved draft before new pair scenes',()=>{
+ const {joint,state}=setup();
+ joint.advance(state,'mei-gran',1,0,['mei','gran']);
+ assert.equal(joint.candidates(state,Object.keys(state.counts))[0],'mei-gran');
 });
 
 test('failed and declined pair actions keep factual outcomes and do not invent mutual aid',()=>{

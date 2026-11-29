@@ -67,10 +67,10 @@ function loadState(){const base=fresh();for(const key of [SAVE,'lumina-cafe-v1']
 let state=loadState();
 LUMINA_ARCS.ensureArc(state);LUMINA_JOINT.ensure(state);LUMINA_WEEK.ensureWeek(state);
 LUMINA_ATLAS.capture(state,localStorage);
-if(!walkable(state.x,state.y))[state.x,state.y]=state.scene==='town'?scenes.town.spawn:LUMINA_INTERIORS.nearestWalkable(state.scene,state.x,state.y);
+if(!walkable(state.x,state.y))[state.x,state.y]=state.scene==='town'?scenes.town.spawn:LUMINA_INTERIORS.nearestWalkable(state.scene,state.x,state.y,state);
 function random(){let x=state.seed>>>0;if(!x)x=0x9e3779b9;x^=x<<13;x^=x>>>17;x^=x<<5;x>>>=0;state.seed=x;return x/4294967296}
 globalThis.LUMINA_RANDOM=random;
-let talking=null,keys=new Set(),lastFrame=0,lastSave=0,history=[],busy=false,endingOpen=false,shopMenuOpen=false,returnFocus=null,lastMapKey='',mapObjectEls=[],townCanvas=null,indoorCanvas=null,facing='down',stride=0,walkingFrame=-1,lastNetworkKey=null,lastProgressKey='',lastMinimapKey='';
+let talking=null,keys=new Set(),lastFrame=0,lastSave=0,history=[],busy=false,endingOpen=false,shopMenuOpen=false,returnFocus=null,lastMapKey='',mapObjectEls=[],townCanvas=null,indoorCanvas=null,facing='down',stride=0,walkingFrame=-1,lastNetworkKey=null,lastProgressKey='',lastMinimapKey='',ambientSeconds=0,lastAmbientPaint=0;
 fetch('/api/config').then(r=>r.json()).then(x=>setMode(x.mode)).catch(()=>setMode('離線備援'));
 function setMode(mode){$('modeNote').textContent=mode==='AI'?'AI 對話已啟用':'離線遊玩'}
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(state));LUMINA_ATLAS.capture(state,localStorage)}catch{}}
@@ -117,11 +117,54 @@ function captureFocus(){const active=document.activeElement;if(active&&active!==
 function setModal(on){const list=document.querySelectorAll?.('header, .controls, aside, #map, #showWorldMap');if(list?.forEach)list.forEach(el=>{el.inert=on})}
 function restoreFocus(){const target=returnFocus;returnFocus=null;if(target&&target.isConnected!==false&&target.focus)target.focus();else if(state.scene==='town')$('interact')?.focus?.()}
 function markMet(id){if(!state.met.includes(id)){state.met.push(id);save()}}
-function objects(){let a=scenes[state.scene].objects.map(([id,name,icon,x,y])=>({id,name,icon,x,y,type:'object'}));if(state.scene==='memory'&&LUMINA_MEMORIES[state.memoryOwner]){a=a.filter(o=>o.id!=='clue');LUMINA_MEMORIES[state.memoryOwner].clues.forEach(([name],i)=>a.push({id:`clue-${i}`,name,icon:'✦',x:35+i*20,y:36+(i%2)*18,type:'object'}))}const schedule=residentSchedule(state.day),present=Object.keys(schedule).filter(id=>schedule[id]===state.scene);present.forEach((id,i)=>{const [x,y]=state.scene==='town'?[70,66]:state.scene==='cafe'?state.day===7?[[55,42],[70,52],[42,58],[62,72],[79,68],[28,55]][i]:id==='hao'?[55,47]:[72,61]:state.scene==='shop'?[63,74]:[67,48];a.push({id,name:people[id].name,icon:'✦',x,y,type:'npc'})});if(state.scene!=='memory'&&!state.finished){const offered=LUMINA_STORY.storyOffer(state,state.scene,present);if(offered&&schedule[offered.owner]===state.scene)a.push({id:'scene-event',name:offered.title,icon:'✦',x:state.scene==='town'?52:state.scene==='cafe'?36:87,y:state.scene==='town'?78:state.scene==='cafe'?69:state.scene==='shop'||state.scene==='school'||state.scene==='park'?76:20,type:'object',eventId:offered.id})}if(!state.finished){for(const [id,def] of Object.entries(LUMINA_WEEK.projects)){if(state.scene===def.scene&&LUMINA_WEEK.projectStatus(state,id)!=='locked')a.push({id:`project-${id}`,name:def.title,icon:'✎',x:def.position?.[0]??20,y:def.position?.[1]??54,type:'object'})}const echo=LUMINA_STORY.sceneEcho(state,state.scene);if(echo){const point={town:[55,75],cafe:[37,54],school:[50,55],bakery:[52,62],shop:[51,42],park:[45,48]}[state.scene]||[50,50];a.push({id:'scene-echo',name:echo.title,icon:'?',x:point[0],y:point[1],type:'object'})}if(state.scene==='cafe'&&state.day===7)a.push({id:'gathering',name:state.gathering?'回看微光開放夜':'微光開放夜',icon:'✧',x:35,y:85,type:'object'})}if(state.scene==='cafe'&&LUMINA_JOINT.candidates(state,present).length)a.push({id:'joint-board',name:'居民共同對話',icon:'✧',x:22,y:86,type:'object'});return a}
+function objects(){
+ let items=scenes[state.scene].objects.map(([id,name,icon,x,y])=>({id,name,icon,x,y,type:'object'}));
+ if(state.scene==='memory'&&LUMINA_MEMORIES[state.memoryOwner]){
+  items=items.filter(item=>item.id!=='clue');
+  LUMINA_MEMORIES[state.memoryOwner].clues.forEach(([name],index)=>{
+   const [x,y]=LUMINA_INTERIORS.memoryCluePositions[state.memoryOwner]?.[index]||[35+index*20,36+(index%2)*18];
+   items.push({id:`clue-${index}`,name,icon:'✦',x,y,type:'object'});
+  });
+ }
+ const schedule=residentSchedule(state.day);
+ const present=Object.keys(schedule).filter(id=>schedule[id]===state.scene);
+ present.forEach((id,index)=>{
+  const anchor=state.scene==='town'?[70,66]:state.scene==='cafe'
+   ?state.day===7?[[55,42],[70,52],[42,58],[62,72],[79,68],[28,55]][index]:id==='hao'?[55,47]:[72,61]
+   :state.scene==='shop'?[63,74]:[67,48];
+  const [x,y,moving]=LUMINA_INTERIORS.residentPosition(state.scene,id,...anchor,ambientSeconds,state);
+  items.push({id,name:people[id].name,icon:'✦',x,y,type:'npc',moving,step:ambientSeconds});
+ });
+ if(state.scene!=='memory'&&!state.finished){
+  const offered=LUMINA_STORY.storyOffer(state,state.scene,present);
+  if(offered&&schedule[offered.owner]===state.scene){
+   items.push({id:'scene-event',name:offered.title,icon:'✦',
+    x:state.scene==='town'?52:state.scene==='cafe'?36:87,
+    y:state.scene==='town'?78:state.scene==='cafe'?69:['shop','school','park'].includes(state.scene)?76:20,
+    type:'object',eventId:offered.id});
+  }
+ }
+ if(!state.finished){
+  for(const [id,def] of Object.entries(LUMINA_WEEK.projects)){
+   if(state.scene===def.scene&&LUMINA_WEEK.projectStatus(state,id)!=='locked')
+    items.push({id:`project-${id}`,name:def.title,icon:'✎',x:def.position?.[0]??20,y:def.position?.[1]??54,type:'object'});
+  }
+  const echo=LUMINA_STORY.sceneEcho(state,state.scene);
+  if(echo){
+   const point={town:[55,75],cafe:[37,54],school:[50,55],bakery:[52,62],shop:[51,42],park:[45,48]}[state.scene]||[50,50];
+   items.push({id:'scene-echo',name:echo.title,icon:'?',x:point[0],y:point[1],type:'object'});
+  }
+  if(state.scene==='cafe'&&state.day===7)
+   items.push({id:'gathering',name:state.gathering?'回看微光開放夜':'微光開放夜',icon:'✧',x:35,y:85,type:'object'});
+ }
+ if(state.scene==='cafe'&&LUMINA_JOINT.candidates(state,present).length)
+  items.push({id:'joint-board',name:'居民共同對話',icon:'✧',x:22,y:86,type:'object'});
+ return items;
+}
 function nearest(list=objects()){let best=null,dist=1e9;for(const o of list){let d=Math.hypot(state.x-o.x,state.y-o.y);if(d<dist){best=o;dist=d}}return dist<(state.scene==='town'?TOWN_INTERACTION_RADIUS:16)?best:null}
-function walkable(x,y){return Number.isFinite(x)&&Number.isFinite(y)&&(state.scene==='town'?LUMINA_TILEMAP.canWalk(x,y):LUMINA_INTERIORS.canWalk(state.scene,x,y))}
+function walkable(x,y){return Number.isFinite(x)&&Number.isFinite(y)&&(state.scene==='town'?LUMINA_TILEMAP.canWalk(x,y):LUMINA_INTERIORS.canWalk(state.scene,x,y,state))}
 function freeSpot(x,y){return walkable(x,y)}
-function place(x,y){state.x=x;state.y=y;if(freeSpot(x,y))return;if(state.scene!=='town'){[state.x,state.y]=LUMINA_INTERIORS.nearestWalkable(state.scene,x,y);return}for(const [dx,dy] of [[0,6],[0,-6],[6,0],[-6,0],[6,6],[-6,6],[6,-6],[-6,-6]]){const nx=x+dx,ny=y+dy;if(freeSpot(nx,ny)){state.x=nx;state.y=ny;return}}[state.x,state.y]=scenes[state.scene].spawn}
+function place(x,y){state.x=x;state.y=y;if(freeSpot(x,y))return;if(state.scene!=='town'){[state.x,state.y]=LUMINA_INTERIORS.nearestWalkable(state.scene,x,y,state);return}for(const [dx,dy] of [[0,6],[0,-6],[6,0],[-6,0],[6,6],[-6,6],[6,-6],[-6,-6]]){const nx=x+dx,ny=y+dy;if(freeSpot(nx,ny)){state.x=nx;state.y=ny;return}}[state.x,state.y]=scenes[state.scene].spawn}
 function sceneStateLines(){
  const flags=state.storyFlags||{},lines=[];
  if(state.scene==='cafe'){if(flags['rain-after'])lines.push(flags['rain-after'].success?'✉ 許浩的回信已寄出':'✉ 許浩仍在準備回信');else if(flags.rain)lines.push('✉ 窗邊還留著那封信的話題');if(state.cafeSpecialDays.includes(state.day))lines.push('☕ 今日特調已送達');const lastJoint=Object.values(state.jointFlags||{}).sort((a,b)=>b.day-a.day)[0];if(lastJoint)lines.push(`✧ ${lastJoint.title}：${lastJoint.outcome}`)}
@@ -148,7 +191,7 @@ function render(){
    if(focused){const target=mapObjectEls[Number(focused)-1];if(target?.focus)target.focus()}
   }
   if(townCanvas)renderTown(list);
-  if(indoorCanvas)LUMINA_INTERIORS.draw(indoorCanvas,state.scene,state.x,state.y,facing,walkingFrame,list);
+  if(indoorCanvas)LUMINA_INTERIORS.draw(indoorCanvas,state.scene,state.x,state.y,facing,walkingFrame,list,state);
   for(const [index,e] of mapObjectEls.entries()){if(list[index]?.id===near?.id)e.classList.add('near');else e.classList.remove('near')}
   $('hint').textContent=near?`按 E：${near.name}`:'WASD / 方向鍵移動，走近標記按 E；也可點標記或按數字。';$('interact').hidden=false;$('movePad').hidden=false;$('rest').textContent=state.finished?'查看結局':'結束今天';$('controlText').textContent='WASD / 方向鍵：移動　 E：互動　 Esc：關閉對話';
   renderProgress();
@@ -252,7 +295,7 @@ function renderTown(list=objects()){
  if(townCanvas.width!==width)townCanvas.width=width;
  if(townCanvas.height!==height)townCanvas.height=height;
  const camera=LUMINA_TILEMAP.cameraFor(width,height,state.x,state.y);
- LUMINA_TILEMAP.draw(townCanvas,camera,state.x,state.y,facing,walkingFrame);
+ LUMINA_TILEMAP.draw(townCanvas,camera,state.x,state.y,facing,walkingFrame,state);
  for(const [index,marker] of mapObjectEls.entries()){
   const object=list[index];
   const point=LUMINA_TILEMAP.screenPoint(camera,object.x,object.y);
@@ -736,17 +779,31 @@ async function speak(input,actionId=null){const id=talking,p=people[id];if(!p||b
   history.push({role:'user',content:input},{role:'assistant',content:reply});if(!Array.isArray(state.npcTalk[id]))state.npcTalk[id]=[];state.npcTalk[id].push({day:state.day,input:String(input).slice(0,180),reply:String(reply).slice(0,360)});state.npcTalk[id]=state.npcTalk[id].slice(-12);$('speech').textContent=reply;const line=document.createElement('p');line.textContent=`你：${input}`;$('conversation').prepend(line);finishNpcReply(id);markMet(id);tick(acted?0:1);save();render()}
 document.addEventListener('keydown',e=>{if($('gameScreen').hidden||gameOverlayOpen())return;if(e.key==='Escape'){if(talking)close();return}if(talking&&e.key==='Tab'&&$('dialog').querySelectorAll){const items=[...$('dialog').querySelectorAll('button,input,summary')].filter(el=>!el.disabled&&!el.closest('.hidden')&&!el.closest('[hidden]'));if(items.length){const first=items[0],last=items.at(-1),active=document.activeElement,inside=$('dialog').contains?.(active)??false;if(!inside){e.preventDefault();(e.shiftKey?last:first).focus()}else if(e.shiftKey&&active===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&active===last){e.preventDefault();first.focus()}}return}if(talking||['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return;const k=e.key.toLowerCase();if('wasd'.includes(k)||e.key.startsWith('Arrow')){keys.add(k);e.preventDefault()}if(state.scene!=='town'&&/^[1-9]$/.test(k)){const o=objects()[Number(k)-1];if(o)interact(o)}if(k==='e')interact()});document.addEventListener('keyup',e=>{keys.delete(e.key.toLowerCase());save()});
 window.addEventListener?.('blur',()=>{keys.clear();save()});
+function animateIndoor(redraw=true){
+ if(!indoorCanvas)return;
+ const list=objects(),near=nearest(list);
+ if(redraw)LUMINA_INTERIORS.draw(indoorCanvas,state.scene,state.x,state.y,facing,walkingFrame,list,state);
+ for(const [index,marker] of mapObjectEls.entries()){
+  if(list[index]?.type==='npc'){marker.style.left=list[index].x+'%';marker.style.top=list[index].y+'%'}
+  if(list[index]?.id===near?.id)marker.classList.add('near');else marker.classList.remove('near');
+ }
+ const hint=$('hint');
+ if(hint.textContent.startsWith('按 E：')||hint.textContent.startsWith('WASD /')){
+  hint.textContent=near?`按 E：${near.name}`:'WASD / 方向鍵移動，走近標記按 E；也可點標記或按數字。';
+ }
+}
 function loop(t){
  const seconds=lastFrame?Math.min(Math.max((t-lastFrame)/1000,0),.05):0;
  lastFrame=t;
  if(!$('gameScreen').hidden&&!gameOverlayOpen()&&!talking&&!state.finished){
+  ambientSeconds+=seconds;
   const dx=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'));
   const dy=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'));
   const previousFacing=facing,wasWalking=walkingFrame>=0;
   walkingFrame=-1;
   if(dx||dy){
    facing=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
-   const [x,y]=state.scene==='town'?LUMINA_TILEMAP.move(state.x,state.y,dx,dy,seconds):LUMINA_INTERIORS.move(state.scene,state.x,state.y,dx,dy,seconds);
+   const [x,y]=state.scene==='town'?LUMINA_TILEMAP.move(state.x,state.y,dx,dy,seconds):LUMINA_INTERIORS.move(state.scene,state.x,state.y,dx,dy,seconds,state);
    if(x!==state.x||y!==state.y){
     state.x=x;state.y=y;stride+=seconds*9;walkingFrame=stride;render();
     if(t-lastSave>250){save();lastSave=t}
@@ -754,8 +811,12 @@ function loop(t){
   }
   if(walkingFrame<0&&(wasWalking||facing!==previousFacing)){
    if(townCanvas)renderTown();
-   if(indoorCanvas)LUMINA_INTERIORS.draw(indoorCanvas,state.scene,state.x,state.y,facing,walkingFrame,objects());
+   if(indoorCanvas)LUMINA_INTERIORS.draw(indoorCanvas,state.scene,state.x,state.y,facing,walkingFrame,objects(),state);
    renderMinimap();
+  }
+  if(indoorCanvas&&(walkingFrame>=0||t-lastAmbientPaint>=50)){
+   animateIndoor(walkingFrame<0);
+   lastAmbientPaint=t;
   }
  }
  requestAnimationFrame(loop)
@@ -841,5 +902,5 @@ document.addEventListener('keydown',event=>{
  event.preventDefault();
  toggleGameOverlay(id);
 });
-for(const [id,dx,dy] of [['moveUp',0,-1],['moveLeft',-1,0],['moveDown',0,1],['moveRight',1,0]])$(id).onclick=()=>{if(talking||state.finished||$('gameScreen').hidden)return;for(let step=0;step<5;step++){const point=state.scene==='town'?LUMINA_TILEMAP.move(state.x,state.y,dx,dy,.05):LUMINA_INTERIORS.move(state.scene,state.x,state.y,dx,dy,.05);[state.x,state.y]=point}facing=dx?dx>0?'right':'left':dy>0?'down':'up';render();save()};
+for(const [id,dx,dy] of [['moveUp',0,-1],['moveLeft',-1,0],['moveDown',0,1],['moveRight',1,0]])$(id).onclick=()=>{if(talking||state.finished||$('gameScreen').hidden)return;for(let step=0;step<5;step++){const point=state.scene==='town'?LUMINA_TILEMAP.move(state.x,state.y,dx,dy,.05):LUMINA_INTERIORS.move(state.scene,state.x,state.y,dx,dy,.05,state);[state.x,state.y]=point}facing=dx?dx>0?'right':'left':dy>0?'down':'up';render();save()};
 $('interact').onclick=()=>interact();$('rest').onclick=()=>{if(talking)return;if(state.finished){showEnding();return}const pending=dailyPendingText();if((pending.length||state.day===7)&&!confirm(`要結束第 ${state.day} 天嗎？${state.day===7?'這會結算本週結局。':''}\n\n${pending.length?pending.join('\n'):'今天已沒有待提醒的項目。'}\n\n這些事情可以選擇略過。`))return;nextDay();render()};$('restart').onclick=restartGame;$('close').onclick=close;$('talkForm').onsubmit=e=>{e.preventDefault();const v=$('talk').value.trim();if(v){$('talk').value='';speak(v)}};render();

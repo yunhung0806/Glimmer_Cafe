@@ -22,3 +22,9 @@ test('damaged or incompatible backups cannot replace a game',()=>{
  const valid=JSON.parse(tools.createBackup(sample(),[]));
  for(const bad of ['{',JSON.stringify({...valid,format:'unknown'}),JSON.stringify({...valid,game:{...valid.game,day:99}}),JSON.stringify({...valid,game:{...valid.game,npcMemory:{hao:'broken'}}}),JSON.stringify({...valid,atlas:[{id:'rain',title:'x',choice:'x',day:99,kind:'event'}]})])assert.throws(()=>tools.readBackup(bad));
 });
+test('portable backups retain a shared story and accept earlier files without shared fields',()=>{
+ const game=sample();game.day=4;game.jointFlags={'hao-ning':{day:4,title:'窗邊的第一步',people:['hao','ning'],first:'先問子寧',choice:'陪兩人寫',outcome:'留下一張紙。',success:true,acted:true}};
+ const atlas=[{id:'joint-hao-ning',title:'窗邊的第一步',scene:'cafe',owner:'hao',partner:'ning',choice:'陪兩人寫',outcome:'留下一張紙。',success:true,day:4,kind:'joint'}];
+ const loaded=tools.readBackup(tools.createBackup(game,atlas));assert.equal(loaded.atlas[0].partner,'ning');assert.equal(loaded.game.jointFlags['hao-ning'].success,true);
+ assert.equal(tools.readBackup(tools.createBackup(sample(),[])).game.jointFlags,undefined);
+});

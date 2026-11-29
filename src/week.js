@@ -41,6 +41,7 @@ const GATHERING_MODE_REACTIONS={
 };
 function gatheringLines(state,choice=state.gathering?.choice??0){
  ensureWeek(state);if(state.gathering)return [...state.gathering.lines];const lines=[choice===0?'你把桌椅排成一圈，請大家輪流說一件這週想留下的事。':'你不安排輪流發言，只把燈留亮，讓大家依自己的步調坐下。'];
+ if(state.cafeSpecialDays?.length)lines.push(`這週咖啡館為 ${state.cafeSpecialDays.length} 位客人完成當日特調；有人因為被記得想喝的味道，願意留下來聽別人的故事。`);
  for(const [id,name,absent] of [['hao','許浩','許浩帶著尚未完成的畫簿坐在窗邊。你沒有替他展示還沒準備好的作品。'],['ning','子寧','子寧的提示卡還沒準備好，你留了一個空資料夾，告訴她不急著交出來。'],['yu','雨柔','分享桌尚未試辦，雨柔這晚先來坐坐，沒有被要求帶來麵包。'],['an','陳安','陳安沒有帶散步地圖；他只提醒大家，還沒確認安全的長椅暫時不要坐。'],['mei','美玲','美玲沒有帶店裡的便條；她讓想求助的人私下到櫃台找她。'],['gran','周奶奶','周奶奶把照片留在盒中，今晚先聽大家說起現在的街道。']]){
   const project=state.weekProjects[id];lines.push(project?`${name}：${WEEK_PROJECTS[id].choices[project.choice].display}`:absent);if(project)lines.push(GATHERING_MODE_REACTIONS[id][choice]);
  }
@@ -54,6 +55,7 @@ function gatheringLines(state,choice=state.gathering?.choice??0){
  for(const [id,name] of [['hao','許浩'],['ning','子寧'],['yu','雨柔'],['an','陳安'],['mei','美玲'],['gran','周奶奶']]){const recent=(state.events||[]).filter(event=>event.owner===id&&ordinaryTitles.has(event.title)&&event.outcome).sort((a,b)=>b.day-a.day).at(0);if(recent)lines.push(`${name}想起「${recent.title}」：${recent.outcome}`)}
  for(const [id,name] of [['hao','許浩'],['ning','子寧'],['yu','雨柔'],['an','陳安'],['mei','美玲'],['gran','周奶奶']]){const bridge=Object.values(state.arcFlags?.[id]||{}).filter(record=>record?.crossImpact).sort((a,b)=>b.day-a.day)[0];if(bridge)lines.push(`${name}延續街坊的幫助：${bridge.crossImpact}`)}
  for(const [id,name] of [['hao','許浩'],['ning','子寧'],['yu','雨柔'],['an','陳安'],['mei','美玲'],['gran','周奶奶']]){if(state.npcActionFlags?.[`confidence-${id}`])lines.push(`${name}：${LUMINA_NPC_ACTIONS.confidences[id].gathering}`)}
+ for(const line of globalThis.LUMINA_JOINT?.recap(state)||[])lines.push(`一起留下的事：${line}`);
  if(state.memoryClues?.length>=6)lines.push('你記得那些被允許聽見的往事，沒有把別人的秘密當成聚會的話題。');
  lines.push(Object.keys(state.weekProjects).length===6?'六份準備在同一個晚上相遇。每一份都保留了主人的意願，也替下一個人留了位置。':Object.keys(state.weekProjects).length>=3?'幾份準備在同一個晚上相遇；尚未完成的部分，大家也替下次留了位置。':'桌邊仍有空位。沒完成的事沒有被說成完成，大家把下一次的時間留了下來。');
  lines.push(choice===0?'大家把願意公開的下一步寫在同一張紙上，約好下週各自照顧其中一小件。':'沒有人需要當晚說完故事；你把燈留亮，也把下一次能回來坐的位置留下。');

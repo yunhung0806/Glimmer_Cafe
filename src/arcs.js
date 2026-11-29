@@ -387,7 +387,7 @@ function arcFor(state,id){
  if(project&&globalThis.LUMINA_WEEK&&index>=4)text+=`\n\n${LUMINA_WEEK.projects[id].choices[project.choice].display}${id==='hao'?'他':'她'}仍知道第七天可以選擇帶什麼來。`;
  const confidence=state.npcActionFlags?.[`confidence-${id}`],last=arcLatest(state,id,state.day+1);
  if(confidence?.day<state.day&&(!last||last.day<=confidence.day))text+=`\n\n${globalThis.LUMINA_NPC_ACTIONS?.confidences[id]?.next||''}`;
- const recentEvent=(state.events||[]).filter(event=>event?.owner===id&&event.choice&&event.outcome&&event.day<state.day&&!event.arc&&!event.npcAction).sort((a,b)=>b.day-a.day).at(0);
+ const recentEvent=(state.events||[]).filter(event=>(event?.owner===id||event?.partner===id)&&event.choice&&event.outcome&&event.day<state.day&&!event.arc&&!event.npcAction).sort((a,b)=>b.day-a.day).at(0);
  if(recentEvent&&(!last||last.day<=recentEvent.day))text+=`\n\n「${recentEvent.title}」後來留下這個結果：${recentEvent.outcome}`;
  return {...chapter,choices,text,theme:def.theme};
 }

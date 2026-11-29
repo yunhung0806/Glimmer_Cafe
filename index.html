@@ -47,6 +47,7 @@
           <div id="questDetails" class="quest-details">
             <h2 id="questTitle">微光咖啡館的七天</h2>
             <p id="storyPreparation" class="story-preparation"></p>
+            <p id="todayPlan" class="today-plan"></p>
             <details class="story-details">
               <summary>六位居民的今日進度</summary>
               <div id="residentPlan" class="story-list"></div>
@@ -55,8 +56,13 @@
               <summary>七日行程與今日事件</summary>
               <p class="atlas-note">每個場景每天可完成一件場景事件。選好想追的故事，再到標示地點互動；未完成的後續會留到下一天。</p>
               <div id="storyWeekMap" class="story-list"></div>
+              <div class="story-filters"><label for="storySearch">搜尋今日事件</label><input id="storySearch" type="search" placeholder="輸入事件或居民名稱"><label for="storyType">事件類型</label><select id="storyType"><option value="all">全部可追事件</option><option value="after">待接續後續</option><option value="root">起始事件</option><option value="tracked">正在追蹤</option></select></div>
               <div id="storyBoard" class="story-list"></div>
               <p id="storyBoardStatus" role="status" aria-live="polite"></p>
+            </details>
+            <details class="story-details">
+              <summary>本週選擇時間線 <span id="storyTimelineCount"></span></summary>
+              <div id="storyTimeline" class="story-timeline"></div>
             </details>
             <details class="story-details">
               <summary>已讀故事圖鑑 <span id="atlasCount"></span></summary>
@@ -78,6 +84,8 @@
               <button id="exportSave" class="quiet-action" type="button">下載備份檔</button>
               <label class="backup-import" for="importSave">選擇備份檔</label>
               <input id="importSave" type="file" accept=".json,application/json">
+              <h3>三個手動存檔欄位</h3>
+              <div id="saveSlots" class="save-slots"></div>
               <p id="backupStatus" role="status" aria-live="polite"></p>
             </details>
             <section aria-labelledby="progressTitle">
@@ -141,6 +149,7 @@
               <small id="speakerRole"></small>
               <h2 id="speaker"></h2>
               <p id="speech" role="status" aria-live="polite"></p>
+              <details id="dialogueBacklog" class="dialogue-backlog" hidden><summary>回看這週的對話</summary><div id="dialogueBacklogList"></div></details>
               <div id="conversation"></div>
               <form id="talkForm">
                 <input id="talk" aria-label="輸入想說的話" autocomplete="off" placeholder="輸入你想說的話，或描述你的行動……" maxlength="180">
@@ -150,12 +159,19 @@
             </div>
           </div>
         </div>
+        <div id="sceneState" class="scene-state" aria-live="polite"></div>
         <div class="controls">
           <div class="control-guide">
             <p id="hint" role="status" aria-live="polite"></p>
             <p id="controlText"></p>
           </div>
           <div class="scene-actions">
+            <div class="move-pad" aria-label="移動方向">
+              <button id="moveUp" type="button" aria-label="向上移動">↑</button>
+              <button id="moveLeft" type="button" aria-label="向左移動">←</button>
+              <button id="moveDown" type="button" aria-label="向下移動">↓</button>
+              <button id="moveRight" type="button" aria-label="向右移動">→</button>
+            </div>
             <button id="interact" class="outline-action" type="button">互動 <kbd>E</kbd></button>
             <button id="rest" class="primary-action" type="button">結束今天</button>
           </div>
@@ -169,7 +185,7 @@
       <dl class="guide-list">
         <div><dt>探索小鎮</dt><dd>使用 WASD 或方向鍵移動。走近地標、人物或事件後按 E 互動。</dd></div>
         <div><dt>查看地圖</dt><dd>左上角小地圖顯示附近街區。點小地圖或按 M 開關小鎮全地圖。</dd></div>
-        <div><dt>室內互動</dt><dd>點擊場景中的頭像或標記，也可以按標記上的數字。對話時可選擇回應或輸入文字，按 Esc 關閉。</dd></div>
+        <div><dt>室內互動</dt><dd>室內也可使用 WASD、方向鍵或畫面方向按鈕走動。走近標記按 E；也可點標記或按標記上的數字。對話時可連續回應，按 Esc 暫離。</dd></div>
         <div><dt>經營與進度</dt><dd>在咖啡館用咖啡機營業、補充原料；雜貨店可買點心或準備互助包；學校每天可在練習桌留下一張練習卡；公園每天可在志工工具箱選擇清理步道或照料花圃。按 B 開關背包，查看金錢和物資。展開小地圖下方的任務提示，可查看七日行程與今日事件；先追蹤想看的故事，再前往場景互動。圖鑑可查歷次已讀分支，也能下載或匯入備份。用「結束今天」推進七天故事。</dd></div>
       </dl>
     </dialog>
@@ -199,6 +215,7 @@
   <script src="src/life-events.js"></script>
   <script src="src/story.js"></script>
   <script src="src/arcs.js"></script>
+  <script src="src/joint-stories.js"></script>
   <script src="src/week.js"></script>
   <script src="src/npc-actions.js"></script>
   <script src="src/endings.js"></script>
@@ -206,6 +223,7 @@
   <script src="src/save-tools.js"></script>
   <script src="src/offline.js"></script>
   <script src="src/tilemap.js"></script>
+  <script src="src/interiors.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

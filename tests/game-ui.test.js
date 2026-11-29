@@ -22,7 +22,7 @@ function boot(options={}){
   const data=options.storage||new Map(),fetchImpl=options.fetch||(async path=>({json:async()=>path==='/api/config'?{mode:'離線備援'}:{mode:'離線備援',intent:'talk',emotion:'neutral',reply:'我聽見了。'}}));
   const context={document,location:{search:options.search??'?test=1',reload(){this.reloaded=(this.reloaded||0)+1}},URLSearchParams,URL:{createObjectURL:()=> 'blob:backup',revokeObjectURL(){}},Blob,setTimeout:callback=>callback(),localStorage:{getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)},fetch:fetchImpl,requestAnimationFrame(){},confirm:()=>true};
   context.window=context;vm.createContext(context);
-  for(const file of ['src/world.js','src/life-events.js','src/story.js','src/arcs.js','src/week.js','src/npc-actions.js','src/endings.js','src/atlas.js','src/save-tools.js','src/offline.js','src/tilemap.js','game.js'])vm.runInContext(fs.readFileSync(new URL(`../${file}`,import.meta.url),'utf8'),context,{filename:file});
+  for(const file of ['src/world.js','src/life-events.js','src/story.js','src/arcs.js','src/joint-stories.js','src/week.js','src/npc-actions.js','src/endings.js','src/atlas.js','src/save-tools.js','src/offline.js','src/tilemap.js','src/interiors.js','game.js'])vm.runInContext(fs.readFileSync(new URL(`../${file}`,import.meta.url),'utf8'),context,{filename:file});
   function pressKey(key,options={}){
     const event={key,target:ids.get('map'),preventDefault(){this.defaultPrevented=true},...options};
     for(const handler of keyHandlers)handler(event);
@@ -40,6 +40,49 @@ test('game boots, shows a story marker, and records an NPC memory through the sc
   assert.equal(ids.has('journal'),false);
   assert.equal(ids.has('principles'),false);
 });
+test('interiors show the saved walker, react to movement, and expose scene changes',()=>{
+ const {context,ids}=boot();vm.runInContext("enter('cafe');showGame(true)",context);
+ const actor=ids.get('map').children.find(child=>child.className==='player indoor-player');assert.ok(actor);
+ const start=vm.runInContext('state.x',context);ids.get('moveRight').onclick();assert.ok(vm.runInContext('state.x',context)>start);
+ assert.equal(actor.style.left,`${vm.runInContext('state.x',context)}%`);
+ vm.runInContext("state.storyFlags['rain-after']={day:2,success:true};render()",context);
+ assert.match(ids.get('sceneState').children.map(child=>child.textContent).join(' '),/回信已寄出/);
+});
+test('every indoor object can be approached from its entrance without crossing furniture',()=>{
+ const {context}=boot();const unreachable=vm.runInContext(`(()=>{const missing=[];for(const scene of ['cafe','school','bakery','shop','park','memory']){
+  const [sx,sy]=scenes[scene].spawn,queue=[[sx,sy]],seen=new Set([sx+','+sy]);let head=0;
+  while(head<queue.length){const [x,y]=queue[head++];for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]]){const nx=x+dx,ny=y+dy,key=nx+','+ny;if(!seen.has(key)&&LUMINA_INTERIORS.canWalk(scene,nx,ny)){seen.add(key);queue.push([nx,ny])}}}
+  for(const [,name,,x,y] of scenes[scene].objects)if(!queue.some(([px,py])=>Math.hypot(px-x,py-y)<16))missing.push(scene+':'+name)
+ }return missing})()`,context);assert.equal(unreachable.length,0,unreachable.join(', '));
+});
+test('the day-end summary can be declined without advancing the week',()=>{
+ const {context,ids}=boot();let prompt='';context.confirm=message=>{prompt=message;return false};
+ ids.get('rest').onclick();assert.equal(vm.runInContext('state.day',context),1);
+ assert.match(prompt,/尚可談心/);assert.match(prompt,/尚有場景事件/);
+ context.confirm=()=>true;ids.get('rest').onclick();assert.equal(vm.runInContext('state.day',context),2);
+});
+test('three manual save slots preserve the game and atlas and require confirmation to load',()=>{
+ const storage=new Map(),{context,ids}=boot({storage});vm.runInContext('state.day=3;save();render()',context);
+ ids.get('saveSlots').children[0].children[1].onclick();assert.ok(storage.get('lumina-cafe-slot-1'));
+ vm.runInContext('state.day=5;save();render()',context);context.confirm=()=>false;
+ ids.get('saveSlots').children[0].children[2].onclick();assert.equal(context.location.reloaded,undefined);
+ context.confirm=()=>true;ids.get('saveSlots').children[0].children[2].onclick();assert.equal(context.location.reloaded,1);
+ assert.equal(JSON.parse(storage.get('lumina-cafe-v2')).day,3);
+});
+test('a shared resident dialogue survives a middle turn reload and reaches the atlas',()=>{
+ const storage=new Map();let run=boot({storage});
+ vm.runInContext("state.day=4;state.scene='cafe';for(const id of ['hao','ning'])state.arcFlags[id]={1:{day:1,title:'第一段',choice:'聽',success:true},2:{day:2,title:'第二段',choice:'聽',success:true}};save();render()",run.context);
+ assert.ok(vm.runInContext("objects().some(o=>o.id==='joint-board')",run.context));
+ vm.runInContext('openJointBoard()',run.context);run.elements.filter(el=>el.id==='eventChoices').at(-1).children[0].onclick();run.elements.filter(el=>el.id==='eventChoices').at(-1).children[1].onclick();
+ run=boot({storage});assert.equal(vm.runInContext("state.jointDrafts['hao-ning'].first",run.context),1);
+ vm.runInContext("openJoint('hao-ning')",run.context);run.elements.filter(el=>el.id==='eventChoices').at(-1).children[0].onclick();
+ assert.equal(vm.runInContext("state.jointFlags['hao-ning'].people.length",run.context),2);
+ assert.equal(vm.runInContext("LUMINA_STORY.storyChoiceToday(state,'cafe')",run.context),false);
+ assert.ok(vm.runInContext("LUMINA_ATLAS.read(localStorage).some(entry=>entry.id==='joint-hao-ning')",run.context));
+ vm.runInContext("state.day=7;state.scene='cafe';LUMINA_WEEK.resolveGathering(state,0);state.ending=LUMINA_ENDINGS.storyEnding(state);save()",run.context);
+ assert.match(vm.runInContext("state.gathering.lines.join(' ')",run.context),/窗邊的第一步/);
+ assert.match(vm.runInContext("state.ending.epilogues.join(' ')",run.context),/窗邊的第一步/);
+});
 test('the seven-day map and event board let the player follow a different cafe story',()=>{
  const storage=new Map(),{context,ids}=boot({storage});
  assert.equal(ids.get('storyWeekMap').children.length,7);
@@ -52,6 +95,31 @@ test('the seven-day map and event board let the player follow a different cafe s
  assert.equal(vm.runInContext("objects().find(object=>object.id==='scene-event').eventId",context),'life-26');
  const loaded=boot({storage});vm.runInContext("enter('cafe')",loaded.context);
  assert.equal(vm.runInContext("objects().find(object=>object.id==='scene-event').eventId",loaded.context),'life-26');
+});
+test('today event search and type filters preserve tracked choices',()=>{
+ const {context,ids}=boot();const board=ids.get('storyBoard'),search=ids.get('storySearch'),type=ids.get('storyType');
+ search.value='客人失眠';search.oninput();
+ let cafe=board.children[1],match=cafe.children.find(row=>row.children?.[0]?.textContent?.includes('客人失眠'));
+ assert.ok(match);assert.match(cafe.children[0].textContent,/1 \/ \d+ 件/);
+ assert.equal(board.children[0].children.some(row=>row.children?.[0]?.textContent?.includes('客人失眠')),false);
+ match.children[0].onclick();
+ search.value='';search.oninput();type.value='tracked';type.onchange();
+ cafe=board.children[1];assert.match(cafe.children[0].textContent,/1 \/ \d+ 件/);
+ assert.match(cafe.children[1].children[0].textContent,/正在追蹤 · 客人失眠/);
+ type.value='after';type.onchange();assert.match(board.children[1].children[1].textContent,/此篩選下沒有事件/);
+ assert.equal(vm.runInContext("state.storyOffer['1-cafe']",context),'life-26');
+});
+test('the weekly timeline reads saved outcomes, preparation, and gathering choices',()=>{
+ const storage=new Map();let run=boot({storage});
+ vm.runInContext("enter('cafe');LUMINA_STORY.resolveStoryChoice(state,'rain',0,.9,.9);state.weekProjects.hao={choice:0,day:3};state.day=7;LUMINA_WEEK.resolveGathering(state,1);save();render()",run.context);
+ const expected=vm.runInContext("state.events.find(event=>event.title==='雨天借傘').outcome",run.context);
+ assert.ok(expected);assert.equal(run.ids.get('storyTimeline').children.length,3);
+ assert.match(run.ids.get('storyTimeline').children[0].textContent,/雨天借傘/);
+ assert.ok(run.ids.get('storyTimeline').children[0].textContent.includes(expected));
+ assert.match(run.ids.get('storyTimeline').children[1].textContent,/窗邊畫展/);
+ assert.match(run.ids.get('storyTimeline').children[2].textContent,/微光開放夜[\s\S]*安靜相聚/);
+ run=boot({storage});assert.equal(run.ids.get('storyTimeline').children.length,3);
+ assert.ok(run.ids.get('storyTimeline').children[0].textContent.includes(expected));
 });
 test('all 34 event pairs can be reached with the actual resident schedule',()=>{
  const {context}=boot();
@@ -580,21 +648,23 @@ test('entering the park at 20:00 does not advance the day',()=>{
   vm.runInContext('leave()',context);
   assert.equal(vm.runInContext('state.time',context),20);
 });
-test('suggested and typed dialogue share the same offline conversation path',async()=>{
+test('suggested and typed dialogue continue in one conversation with a saved backlog',async()=>{
   const {context,elements,ids}=boot();vm.runInContext("enter('cafe');openPerson('hao')",context);
   const suggestions=elements.find(e=>e.id==='dialogChoices');assert.equal(suggestions.children.length,4);
-  await suggestions.children[0].onclick();assert.equal(ids.get('talkForm').classList.contains('hidden'),true);assert.equal(suggestions.classList.contains('hidden'),true);
-  vm.runInContext("close();openPerson('hao')",context);assert.equal(ids.get('talkForm').classList.contains('hidden'),false);
-  await vm.runInContext("speak('今天天氣如何？')",context);assert.equal(ids.get('talkForm').classList.contains('hidden'),true);
+  await suggestions.children[0].onclick();assert.equal(ids.get('talkForm').classList.contains('hidden'),false);
+  await vm.runInContext("speak('今天天氣如何？')",context);assert.equal(ids.get('talkForm').classList.contains('hidden'),false);
   assert.equal(vm.runInContext('state.npcTalk.hao.length',context),2);
+  assert.equal(ids.get('dialogueBacklogList').children.length,2);
+  vm.runInContext("close();openPerson('hao')",context);
+  assert.equal(ids.get('dialogueBacklogList').children.length,2);
 });
 test('a suggested action gives an immediate outcome and is remembered',()=>{
   const {context,ids,elements}=boot();vm.runInContext("enter('cafe');openPerson('hao')",context);
   const suggestions=elements.find(e=>e.id==='dialogChoices');suggestions.children[1].onclick();
   assert.match(ids.get('speech').textContent,/許浩|準時回家|下次再來/);
-  assert.equal(ids.get('talkForm').classList.contains('hidden'),true);
-  assert.equal(suggestions.classList.contains('hidden'),true);
-  assert.equal(ids.get('dialogHelp').textContent,'按 Esc 離開對話');
+  assert.equal(ids.get('talkForm').classList.contains('hidden'),false);
+  assert.equal(elements.filter(e=>e.id==='dialogChoices').at(-1).classList.contains('hidden'),false);
+  assert.equal(ids.get('dialogHelp').textContent,'可繼續聊天或追問 · Esc 暫離');
   assert.equal(vm.runInContext('state.npcActionFlags.hao.title',context),'聽見疲憊');
   assert.equal(vm.runInContext('state.links.some(l=>l.from===\'player\'&&l.to===\'hao\')',context),true);
 });
@@ -736,6 +806,8 @@ test('cafe board, orders, and window visit form a coherent service flow',()=>{
   assert.equal(ids.get('cafeServed').textContent,'1 杯');
   assert.match(ids.get('cafeSpecial').textContent,/已完成/);
   assert.match(ids.get('speech').textContent,/蜂蜜香/);
+  vm.runInContext("close();openPerson('hao')",context);
+  assert.match(ids.get('speech').textContent,/今日特調/);
   vm.runInContext("close();openCafeOrder()",context);
   const secondMenu=elements.filter(e=>e.id==='cafeChoices').at(-1);
   assert.equal(secondMenu.children[0].disabled,false);

@@ -212,6 +212,7 @@ body {
 .quest-summary-copy { display: grid; min-width: 0; gap: 4px; }
 .quest-label { color: var(--ui-gold); font-size: .75rem; font-weight: 600; }
 #questObjective { color: var(--ui-ink); font-size: .8rem; line-height: 1.45; }
+#questSideCount { color: var(--ui-muted, #ddd3bf); font-size: .72rem; line-height: 1.3; }
 .quest-details {
   display: grid;
   gap: 11px;
@@ -290,9 +291,6 @@ kbd { font: inherit; color: #e5c695; margin-inline-start: 3px; }
 .story-list details { margin: 6px 0; }
 .story-list details p { margin-left: 7px; }
 .atlas-note { margin: 5px 0; line-height: 1.5; }
-.story-board-row { margin: 5px 0 5px 8px; }
-.story-board-row button { width: 100%; padding: 6px 8px; text-align: left; font-size: .77rem; line-height: 1.4; }
-.story-board-row button:disabled { color: var(--ui-gold); opacity: .85; cursor: default; }
 .atlas-filter-label { display: block; margin: 8px 0 4px; color: var(--ui-ink); }
 .atlas-filter { width: 100%; padding: 7px; border: 1px solid var(--ui-line); border-radius: 6px; color: var(--ui-ink); background: var(--ui-panel); }
 .backup-import { display: block; width: fit-content; margin-top: 8px; color: var(--ui-gold); cursor: pointer; text-decoration: underline; }
@@ -301,7 +299,7 @@ kbd { font: inherit; color: #e5c695; margin-inline-start: 3px; }
 .arc-transcript { margin-block: 12px; padding: 10px 12px; border: 1px solid #b9976355; border-radius: 8px; }
 .arc-transcript summary { cursor: pointer; color: #ead2a6; font-size: .85rem; }
 .arc-transcript p { white-space: pre-line; line-height: 1.75; font-size: .85rem; }
-#dialogChoices button[data-arc] { border-color: #e0be76; background: #655037; color: #fff0cf; }
+#arcNavigation { border-color: #e0be76; background: #655037; color: #fff0cf; }
 #eventChoices.event-choices { display: grid; gap: 9px; margin-top: 14px; }
 #eventChoices.event-choices button { text-align: left; white-space: normal; line-height: 1.6; }
 
@@ -724,13 +722,13 @@ kbd { font: inherit; color: #e5c695; margin-inline-start: 3px; }
 .game-screen #mapFrame #dialog.arc-dialogue { border-color: #e2c991; background: #20342e; }
 .game-screen #mapFrame #dialog.arc-dialogue .dialogBody { background: linear-gradient(140deg, #29443b, #1a302a); }
 .game-screen #mapFrame #dialog.arc-dialogue #speech { line-height: 1.65; }
-.game-screen #mapFrame #dialog #dialogChoices .arc-entry {
+.game-screen #mapFrame #dialog #arcNavigation {
   flex-basis: 100%; padding: 11px 14px; border: 1px solid #e7ca8d;
   background: linear-gradient(120deg, #6b5737, #3e654b); color: #fff4d5;
   font-weight: 700; letter-spacing: .025em;
 }
-.game-screen #mapFrame #dialog #dialogChoices .arc-entry:hover,
-.game-screen #mapFrame #dialog #dialogChoices .arc-entry:focus-visible { background: linear-gradient(120deg, #8b7043, #52785a); }
+.game-screen #mapFrame #dialog #arcNavigation:hover,
+.game-screen #mapFrame #dialog #arcNavigation:focus-visible { background: linear-gradient(120deg, #8b7043, #52785a); }
 .arc-chapter { margin: 8px 0 12px; color: #f2d8a6; font-size: .82rem; letter-spacing: .06em; }
 #arcChoices { display: grid; gap: 8px; margin: 12px 0 4px; }
 #arcChoices button { width: 100%; padding: 11px 13px; text-align: left; line-height: 1.45; border-color: #d5c292; background: #3d604d; }
@@ -897,10 +895,6 @@ kbd { font: inherit; color: #e5c695; margin-inline-start: 3px; }
   border:2px solid #f1d9a0;border-radius:0;background:#9c684b;
   font-size:11px;box-shadow:2px 2px 0 #212c2baa;
 }
-.story-filters{display:grid;grid-template-columns:auto minmax(110px,1fr);align-items:center;gap:6px 9px;margin:10px 0;padding:9px;border:1px solid #c8ad7966;border-radius:8px;background:#213b3988}
-.story-filters label{color:#f0ddb8;font-size:.76rem}
-.story-filters input,.story-filters select{width:100%;min-width:0;padding:7px 8px;border:1px solid #c8ad79;border-radius:6px;background:#18332f;color:#fff1d5;font:inherit;font-size:.78rem}
-.story-filters input:focus-visible,.story-filters select:focus-visible{outline:2px solid #f2d995;outline-offset:2px}
 .story-timeline{max-height:300px;overflow:auto;padding-right:5px}
 .story-timeline p{margin:8px 0;padding:9px 11px;white-space:pre-line;line-height:1.5;font-size:.78rem;border-left:3px solid #c9ae79;background:#1d393b99}
 

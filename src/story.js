@@ -1,11 +1,11 @@
 /* Offline story rules. All changes to resources and memories happen here, never in model text. */
-const storyDice=()=>globalThis.LUMINA_RANDOM?.()??Math.random;
+const storyDice=()=>globalThis.LUMINA_RANDOM?.()??Math.random();
 const STORY_ROOTS={
- rain:{title:'雨天借傘',scene:'cafe',owner:'hao',description:'雨點敲著咖啡館的玻璃。許浩握著一封摺了又摺的信，站在門邊望向車站。\n「我忘了帶傘。其實……我也不知道該不該去見那個人。」',choices:[['借出自己的傘，陪他走到車站',['做好事','給人方便'],6],['先聽他說說擔心的事',['說好話','給人希望'],3],['先把店裡的事處理完',[],0]],followup:{title:'雨後的回信',description:'雨停後，許浩帶著寫好的信回來。他把信放在桌上，指尖仍壓著信封。\n「那天之後，我一直想把沒說出口的話寄出去。」',choices:[['陪他確認想說的話',['給人信心','說好話'],3],['替他寄出信',['做好事','給人方便'],4],['讓他自己決定',[],0]]}},
- bread:{title:'剩食分享',scene:'bakery',owner:'yu',description:'雨柔看著賣不完的麵包，擔心今晚又要丟掉。你會怎麼做？',choices:[['幫她把麵包送給需要的居民',['做好事','給人歡喜'],8],['一起規劃保存與分享時間',['存好心','給人方便'],4],['讓她自己決定怎麼處理',[],0]],followup:{title:'鄰里的餐桌',description:'收到麵包的居民提議在店前擺一張分享桌。雨柔想聽你的想法。',choices:[['一起安排分享桌',['做好事','給人歡喜'],6],['先確認居民真正需要什麼',['存好心','給人方便'],3],['讓大家自行討論',[],0]]}},
- exam:{title:'考卷上的紅字',scene:'school',owner:'ning',description:'子寧把退回的考卷對折，塞進課本下面。紅筆的痕跡仍從書頁露出來。\n「我知道要改，可是一攤開，就覺得大家都在等我再錯一次。」',choices:[['陪她找出不懂的題目',['給人信心','做好事'],6],['告訴她分數不等於全部的努力',['說好話','給人希望'],3],['讓她先獨處',[],0]],followup:{title:'重新寫下的答案',description:'隔天，子寧帶著修改過的考卷回到教室。她指著自己重新寫的一題，仍不敢確定。\n「如果下次又錯，我是不是就沒有進步？」',choices:[['陪她練習並肯定進步',['給人信心','做好事'],5],['聽她說真正害怕的事',['存好心','給人希望'],3],['尊重她自己安排',[],0]]}},
- bench:{title:'不能坐的長椅',scene:'park',owner:'an',description:'長椅一坐就傳來輕響。陳安用繩子圍住椅腳，手裡還攥著鬆動的螺絲。\n「我想讓大家有地方歇腳，但得先確定沒人會受傷。」',choices:[['幫他修理並設置提醒',['做好事','給人方便'],7],['幫忙找願意協助的居民',['給人希望','給人方便'],4],['等維修人員處理',[],0]],followup:{title:'長椅旁的新朋友',description:'隔天，兩位經過的居民在長椅附近停下，聊起每天散步的路線。陳安想把這份偶遇變成一場輕鬆的小聚。\n「就算椅子還在修，也能先替大家留一個說話的地方。」',choices:[['幫忙準備公園小聚',['給人歡喜','做好事'],6],['協助邀請獨居長者',['存好心','給人方便'],4],['讓聚會自然發生',[],0]]}},
- neighbors:{title:'街角的爭執',scene:'shop',owner:'mei',description:'雜貨店的貨架前，一位居民抱著最後一袋米，另一位說自己已經排了很久。美玲站在兩人中間，放輕了聲音。\n「我們先別急，讓每個人都把話說完，好嗎？」',choices:[['先分別聽完兩人的需要',['存好心','給人方便'],5],['用溫和的話請大家冷靜',['說好話','給人歡喜'],3],['不介入爭執',[],0]],followup:{title:'重新打開的門',description:'隔天，美玲把一塊空白木板靠在店門邊，旁邊放著便條紙。\n「如果大家能把需要和能幫的事寫下來，也許就不用再為最後一袋米吵起來。」',choices:[['幫忙設計並張貼留言板',['做好事','給人方便'],5],['鼓勵居民留下第一張便條',['給人信心','說好話'],3],['讓店主自行決定',[],0]]}}
+ rain:{title:'雨天借傘',day:1,scene:'cafe',owner:'hao',description:'雨點敲著咖啡館的玻璃。許浩握著一封摺了又摺的信，站在門邊望向車站。\n「我忘了帶傘。其實……我也不知道該不該去見那個人。」',choices:[['借出自己的傘，陪他走到車站',['做好事','給人方便'],6],['先聽他說說擔心的事',['說好話','給人希望'],3],['先把店裡的事處理完',[],0]],followup:{title:'雨後的回信',day:2,description:'雨停後，許浩帶著寫好的信回來。他把信放在桌上，指尖仍壓著信封。\n「那天之後，我一直想把沒說出口的話寄出去。」',choices:[['陪他確認想說的話',['給人信心','說好話'],3],['替他寄出信',['做好事','給人方便'],4],['讓他自己決定',[],0]]}},
+ bread:{title:'剩食分享',day:5,scene:'bakery',owner:'yu',description:'雨柔看著賣不完的麵包，擔心今晚又要丟掉。你會怎麼做？',choices:[['幫她把麵包送給需要的居民',['做好事','給人歡喜'],8],['一起規劃保存與分享時間',['存好心','給人方便'],4],['讓她自己決定怎麼處理',[],0]],followup:{title:'鄰里的餐桌',day:6,description:'收到麵包的居民提議在店前擺一張分享桌。雨柔想聽你的想法。',choices:[['一起安排分享桌',['做好事','給人歡喜'],6],['先確認居民真正需要什麼',['存好心','給人方便'],3],['讓大家自行討論',[],0]]}},
+ exam:{title:'考卷上的紅字',day:2,scene:'school',owner:'ning',description:'子寧把退回的考卷對折，塞進課本下面。紅筆的痕跡仍從書頁露出來。\n「我知道要改，可是一攤開，就覺得大家都在等我再錯一次。」',choices:[['陪她找出不懂的題目',['給人信心','做好事'],6],['告訴她分數不等於全部的努力',['說好話','給人希望'],3],['讓她先獨處',[],0]],followup:{title:'重新寫下的答案',day:3,description:'隔天，子寧帶著修改過的考卷回到教室。她指著自己重新寫的一題，仍不敢確定。\n「如果下次又錯，我是不是就沒有進步？」',choices:[['陪她練習並肯定進步',['給人信心','做好事'],5],['聽她說真正害怕的事',['存好心','給人希望'],3],['尊重她自己安排',[],0]]}},
+ bench:{title:'不能坐的長椅',day:3,scene:'park',owner:'an',description:'長椅一坐就傳來輕響。陳安用繩子圍住椅腳，手裡還攥著鬆動的螺絲。\n「我想讓大家有地方歇腳，但得先確定沒人會受傷。」',choices:[['幫他修理並設置提醒',['做好事','給人方便'],7],['幫忙找願意協助的居民',['給人希望','給人方便'],4],['等維修人員處理',[],0]],followup:{title:'長椅旁的新朋友',day:4,description:'隔天，兩位經過的居民在長椅附近停下，聊起每天散步的路線。陳安想把這份偶遇變成一場輕鬆的小聚。\n「就算椅子還在修，也能先替大家留一個說話的地方。」',choices:[['幫忙準備公園小聚',['給人歡喜','做好事'],6],['協助邀請獨居長者',['存好心','給人方便'],4],['讓聚會自然發生',[],0]]}},
+ neighbors:{title:'街角的爭執',day:4,scene:'shop',owner:'mei',description:'雜貨店的貨架前，一位居民抱著最後一袋米，另一位說自己已經排了很久。美玲站在兩人中間，放輕了聲音。\n「我們先別急，讓每個人都把話說完，好嗎？」',choices:[['先分別聽完兩人的需要',['存好心','給人方便'],5],['用溫和的話請大家冷靜',['說好話','給人歡喜'],3],['不介入爭執',[],0]],followup:{title:'重新打開的門',day:5,description:'隔天，美玲把一塊空白木板靠在店門邊，旁邊放著便條紙。\n「如果大家能把需要和能幫的事寫下來，也許就不用再為最後一袋米吵起來。」',choices:[['幫忙設計並張貼留言板',['做好事','給人方便'],5],['鼓勵居民留下第一張便條',['給人信心','說好話'],3],['讓店主自行決定',[],0]]}}
 };
 const STORY_OWNER={town:'gran',cafe:'hao',school:'ning',bakery:'yu',shop:'mei',park:'an'};
 const LIFE_FEATURES={
@@ -85,21 +85,64 @@ function ensureStory(state){state.storyFlags??={};state.npcMemory??={};state.sto
 const RIPPLE_REACTIONS={ning:'我把那份關心寫成一道有第一步提示的練習題，留給不敢問的同學。',yu:'我預留了一份小麵包給晚到的人，取用時間也寫在袋口。',an:'我在巡園簿記下鄰居願意幫忙的時段，長椅附近有人可以一起照看。',mei:'我在留言板上補了「我可以幫忙」的一欄，讓求助有地方得到回應。',hao:'我把這份關心寫在信的最後一行，也留了一張紙給想說話的客人。',gran:'我在老照片背後添上新朋友的名字，提醒自己這條街還在往前走。'};
 const RIPPLE_NAMES={ning:'子寧',yu:'雨柔',an:'陳安',mei:'美玲',hao:'許浩',gran:'周奶奶'};
 function townRippleLine(state,id){const link=(state.links||[]).filter(item=>item?.to===id&&item.from&&item.from!=='player'&&item.from!==id).map(item=>({link:item,event:(state.events||[]).find(event=>event.id===item.origin)})).filter(item=>item.event?.day<state.day).sort((a,b)=>b.event.day-a.event.day).at(0);if(!link||!RIPPLE_REACTIONS[id])return '';return `第 ${link.event.day} 天，${RIPPLE_NAMES[link.link.from]||'一位居民'}因「${link.event.title}」來找我。${RIPPLE_REACTIONS[id]}`}
-function storyDefinitions(){const all={};for(const [id,root] of Object.entries(STORY_ROOTS)){all[id]={...root,id};all[`${id}-after`]={id:`${id}-after`,title:root.followup.title,scene:root.scene,owner:root.owner,description:root.followup.description,choices:root.followup.choices,requires:id,after:true}}LUMINA_EVENTS.forEach(([title,scene,action],i)=>{if(title==='剩食分享')return;const id=`life-${i}`,feature=LIFE_FEATURES[title];all[id]={id,title,scene,owner:STORY_OWNER[scene],description:feature?.description||`${title}。有人正在嘗試「${action}」。你會怎麼回應？`,choices:feature?.choices||[[`主動${action}`,['做好事','給人方便'],6],[`先詢問對方需要什麼，再協助${action}`,['存好心','說好話'],3],['暫時不介入',[],0]],outcomes:feature?.outcomes};all[`${id}-after`]={id:`${id}-after`,title:`${title}的後續`,scene,owner:STORY_OWNER[scene],description:`上次「${title}」之後，居民有了新的想法。你會怎麼回應？`,choices:feature?.after.choices||[[`陪對方把${action}的結果整理好`,['給人信心','做好事'],4],['聽聽這件事帶來的感受',['存好心','給人希望'],2],['讓事情自然發展',[],0]],outcomes:feature?.after.outcomes,followupDescriptions:feature?.after.description,requires:id,after:true}});return all}
+function storyDefinitions(){
+ const events={};
+ for(const [id,root] of Object.entries(STORY_ROOTS)){
+  events[id]={...root,id};
+  const afterId=id+'-after';
+  events[afterId]={...root.followup,id:afterId,scene:root.scene,owner:root.owner,requires:id,after:true};
+ }
+ LUMINA_EVENTS.forEach(([title,scene,action],index)=>{
+  if(title==='剩食分享')return;
+  const id='life-'+index,afterId=id+'-after',owner=STORY_OWNER[scene];
+  const [day,followupDay]=LUMINA_LIFE_DAYS[title]||[];
+  const feature=LIFE_FEATURES[title];
+  events[id]={
+   id,title,day,scene,owner,
+   description:feature?.description||title+'。有人正在嘗試「'+action+'」。你會怎麼回應？',
+   choices:feature?.choices||[
+    ['主動'+action,['做好事','給人方便'],6],
+    ['先詢問對方需要什麼，再協助'+action,['存好心','說好話'],3],
+    ['暫時不介入',[],0],
+   ],
+   outcomes:feature?.outcomes,
+  };
+  events[afterId]={
+   id:afterId,title:title+'的後續',day:followupDay,scene,owner,requires:id,after:true,
+   description:'上次「'+title+'」之後，居民有了新的想法。你會怎麼回應？',
+   choices:feature?.after.choices||[
+    ['陪對方把'+action+'的結果整理好',['給人信心','做好事'],4],
+    ['聽聽這件事帶來的感受',['存好心','給人希望'],2],
+    ['讓事情自然發展',[],0],
+   ],
+   outcomes:feature?.after.outcomes,
+   followupDescriptions:feature?.after.description,
+  };
+ });
+ return events;
+}
 function storyEvent(state,id){const event=storyDefinitions()[id];if(!event)return event;let description=event.description;if(event.requires){const parent=state.storyFlags?.[event.requires];if(event.followupDescriptions)description=event.followupDescriptions[parent?.kind===false?2:parent?.success?0:1];else if(id==='rain-after')description=rainFollowupDescription(parent);else if(id==='neighbors-after')description=shopFollowupDescription(parent);else if(id==='exam-after')description=schoolFollowupDescription(parent);else if(id==='bench-after')description=parkFollowupDescription(parent);else if(!parent?.success){const alternate={bread:'雨柔仍在尋找適合的分享方式；鄰居提議先試辦一張小餐桌。',bench:'長椅還不能安全使用，陳安希望和居民一起想下一步。'};const next=alternate[event.requires]||`上次「${storyDefinitions()[event.requires]?.title||'事件'}」還有未解決的部分。居民想再試一次，你會怎麼做？`;description=parent?.kind===false?`上次你讓居民自行處理。${next}`:next}if(parent){const prior=state.events?.find(record=>record.day===parent.day&&record.owner===event.owner&&record.title===storyDefinitions()[event.requires]?.title&&record.choice===parent.choice);description+=`\n\n上次你選擇「${parent.choice}」。${prior?.outcome||(!parent.kind?'居民按自己的方式接著處理。':parent.success?'事情有了進展。':'嘗試未如願，居民仍在尋找下一步。')}`}}const ripple=townRippleLine(state,event.owner);return {...event,description:ripple?`${description}\n${ripple}`:description}}
 function sceneEcho(state,scene){const owner=STORY_OWNER[scene];if(!owner)return null;const definitions=storyDefinitions(),records=(state.npcMemory?.[owner]||[]).filter(record=>record?.outcome&&definitions[record.eventId]?.scene===scene&&record.eventId.startsWith('life-')).map(record=>({day:record.day,title:record.title,outcome:record.outcome}));const confidence=state.npcActionFlags?.[`confidence-${owner}`],trace=globalThis.LUMINA_NPC_ACTIONS?.confidenceTraces[owner];if(confidence?.day<state.day&&trace)records.push({day:confidence.day+1,title:'願意說出的心事',outcome:trace});for(const arc of Object.values(state.arcFlags?.[owner]||{}))if(arc?.crossImpact)records.push({day:arc.day,title:'街坊傳來的回應',outcome:arc.crossImpact});const recent=records.sort((a,b)=>a.day-b.day).slice(-3);if(!recent.length)return null;return {title:`${recent.at(-1).title}留下的痕跡`,text:recent.map(record=>`第 ${record.day} 天・${record.title}\n${record.outcome}`).join('\n\n')}}
-function eventAvailable(state,event){const flag=state.storyFlags[event.id];if(flag)return false;if(event.requires){const parent=state.storyFlags[event.requires];return !!parent&&state.day>parent.day}return true}
+function eventAvailable(state,event){
+ if(state.finished||state.storyFlags[event.id]||(event.day!==undefined&&state.day!==event.day))return false;
+ if(!event.requires)return true;
+ const parent=state.storyFlags[event.requires];
+ return !!parent&&state.day>parent.day;
+}
+function storyPriority(event){
+ return (event.day!==undefined?4:0)+(event.after?2:STORY_ROOTS[event.id]?1:0);
+}
 function storyChoiceToday(state,scene){return (state.events||[]).some(e=>e.day===state.day&&e.scene===scene&&e.choice&&!e.npcAction&&!e.arc&&!e.joint)}
-function storyCandidates(state,scene,presentIds=null){ensureStory(state);if(storyChoiceToday(state,scene))return [];const present=id=>!presentIds||presentIds.includes(id);return Object.values(storyDefinitions()).filter(event=>event.scene===scene&&eventAvailable(state,event)&&present(event.owner)).sort((a,b)=>(b.after?2:STORY_ROOTS[b.id]?1:0)-(a.after?2:STORY_ROOTS[a.id]?1:0))}
+function storyCandidates(state,scene,presentIds=null){ensureStory(state);if(state.finished)return [];const present=id=>!presentIds||presentIds.includes(id);return Object.values(storyDefinitions()).filter(event=>event.scene===scene&&eventAvailable(state,event)&&present(event.owner)).sort((a,b)=>storyPriority(b)-storyPriority(a))}
 function selectStoryOffer(state,scene,id,presentIds=null){const candidate=storyCandidates(state,scene,presentIds).find(event=>event.id===id);if(!candidate)throw Error('這件事今天無法在這裡接續');state.storyOffer[`${state.day}-${scene}`]=id;return storyEvent(state,id)}
-function storyOffer(state,scene,presentIds=null){const candidates=storyCandidates(state,scene,presentIds);if(!candidates.length)return null;const key=`${state.day}-${scene}`,old=candidates.find(event=>event.id===state.storyOffer[key]);if(old)return storyEvent(state,old.id);const chosen=candidates[0].after||STORY_ROOTS[candidates[0].id]?candidates[0]:candidates[Math.floor(storyDice()*candidates.length)];state.storyOffer[key]=chosen.id;return storyEvent(state,chosen.id)}
+function storyOffer(state,scene,presentIds=null){const candidates=storyCandidates(state,scene,presentIds);if(!candidates.length)return null;const key=`${state.day}-${scene}`,old=candidates.find(event=>event.id===state.storyOffer[key]);if(old)return storyEvent(state,old.id);const chosen=storyPriority(candidates[0])?candidates[0]:candidates[Math.floor(storyDice()*candidates.length)];state.storyOffer[key]=chosen.id;return storyEvent(state,chosen.id)}
 function resolveStoryChoice(state,eventId,choiceIndex,roll=storyDice(),propagationRoll=storyDice()){
  ensureStory(state);
  const event=storyDefinitions()[eventId],choice=event?.choices[choiceIndex];
- if(!event||!choice||event.scene!==state.scene||!eventAvailable(state,event)||storyChoiceToday(state,state.scene))throw Error('此事件目前無法選擇');
+ if(!event||!choice||event.scene!==state.scene||!eventAvailable(state,event))throw Error('此事件目前無法選擇');
  const [label,principles,cost]=choice;
  if(state.energy<cost)throw Error('體力不足，請先休息');
- state.energy-=cost;state.time=Math.min(20,(state.time||9)+1);
+ state.energy-=cost;state.time=Math.min(21,(state.time||9)+1);
  const kind=principles.length>0,success=kind&&roll<.75,recordId=`event-${++state.eventSerial}`;
  state.storyFlags[eventId]={day:state.day,choice:label,success,kind,owner:event.owner};
  state.events.push({id:recordId,title:event.title,day:state.day,scene:event.scene,success,kind,parent:event.requires||null,choice:label,owner:event.owner});

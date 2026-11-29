@@ -366,7 +366,7 @@ function ensureArc(state){
  if(!state.arcDrafts||typeof state.arcDrafts!=='object'||Array.isArray(state.arcDrafts))state.arcDrafts={};
  for(const id of Object.keys(ARC_DEFINITIONS)){
   const draft=state.arcDrafts[id],completed=Object.keys(state.arcFlags[id]).length;
-  if(!draft||typeof draft!=='object'||Array.isArray(draft)||draft.chapter!==completed+1||!Number.isInteger(draft.day)||draft.day<1||draft.day>state.day||!Array.isArray(draft.choices)||draft.choices.length<1||draft.choices.length>2||!draft.choices.every(index=>Number.isInteger(index)&&index>=0&&index<3)||completed>=7||state.arcToday[id]===state.day)delete state.arcDrafts[id];
+  if(!draft||typeof draft!=='object'||Array.isArray(draft)||draft.chapter!==completed+1||!Number.isInteger(draft.day)||draft.day<1||draft.day>state.day||!Array.isArray(draft.choices)||draft.choices.length>2||!draft.choices.every(index=>index===null||Number.isInteger(index)&&index>=0&&index<3)||completed>=7||state.arcToday[id]===state.day)delete state.arcDrafts[id];
  }
  return state;
 }
@@ -433,30 +433,49 @@ function residentConversation(state,id){
  const incoming=draft?(typeof draft.crossOrigin==='string'?incomingArcStory(state,id,draft.crossOrigin):null):incomingArcStory(state,id),cross=incoming&&ARC_CROSS[id],source=incoming&&ARC_CROSS_NAMES[incoming.link.from]||'一位居民';
  const middle=script.choices.map(option=>({...option}));
  if(cross)middle[0]={label:cross.label,reply:`${source}因「${incoming.event.title}」來找過你。${cross.reply}`};
- if(turn>=1){
-  const opening=id==='hao'?chapter.choices[picks[0]]:script.opening[picks[0]];
-  const previous=arcFlag(state,id,number-1),carry=id!=='hao'&&previous&&Number.isInteger(previous.finalIndex)?script.carry?.[previous.finalIndex]:null;
-  history.push({choice:opening.label,reply:(id==='hao'?script.replies[picks[0]]:opening.reply)+(carry?`\n\n${carry}`:'')});
+ const opening=id==='hao'?chapter.choices[picks[0]]:script.opening[picks[0]];
+ const previous=arcFlag(state,id,number-1),carry=id!=='hao'&&previous&&Number.isInteger(previous.finalIndex)?script.carry?.[previous.finalIndex]:null;
+ const openingBeat=chapter.text+(cross?'\n\n'+source+'因「'+incoming.event.title+'」來找過你。'+cross.intro:'');
+ const beats=[openingBeat,script.prompt,script.closing];
+ const replies=[opening&&(id==='hao'?script.replies[picks[0]]:opening.reply)+(carry?'\n\n'+carry:''),middle[picks[1]]?.reply];
+ for(const [index,option] of [opening,middle[picks[1]]].entries()){
+  if(option)history.push({choice:option.label,reply:replies[index]});
  }
- if(turn>=2)history.push({choice:middle[picks[1]].label,reply:middle[picks[1]].reply});
- const text=turn===0?`${chapter.text}${cross?`\n\n${source}因「${incoming.event.title}」來找過你。${cross.intro}`:''}`:turn===1?`${history[0].reply}\n\n${script.prompt}`:`${history[1].reply}\n\n${script.closing}`;
- return {chapter:number,title:chapter.title,turn,text,history,crossOrigin:incoming?.link.origin||null,choices:turn===0?(id==='hao'?chapter.choices:script.opening):turn===1?middle:id==='hao'?script.final:chapter.choices};
+ const text=[replies[turn-1],beats[turn]].filter(Boolean).join('\n\n');
+ return {chapter:number,title:chapter.title,turn,text,beat:beats[turn],nextBeat:beats[turn+1]||'',history,crossOrigin:incoming?.link.origin||null,choices:turn===0?(id==='hao'?chapter.choices:script.opening):turn===1?middle:id==='hao'?script.final:chapter.choices};
 }
+function saveResidentExchange(state,id,view,exchange){
+ const draft=state.arcDrafts[id]??{chapter:view.chapter,day:state.day,choices:[],crossOrigin:view.crossOrigin};
+ if(draft.chapter!==view.chapter)return;
+ const exchanges=Array.isArray(draft.exchanges)?draft.exchanges:[];
+ draft.exchanges=[...exchanges.slice(-7),exchange];
+ state.arcDrafts[id]=draft;
+}
+const neutralArcEndings={
+ hao:'許浩把杯子放回杯墊上。今天說到這裡就夠了，窗邊的位置還留著。',
+ ning:'子寧把筆記闔上。她願意把剛才說出口的話留在心裡，下一步等準備好再想。',
+ yu:'雨柔理了理圍裙，把剛才談到的事放在心上。下一步，她會照能負擔的份量慢慢來。',
+ an:'陳安把工具放回袋裡。今天先把事情談清楚，接下來由他再確認。',
+ mei:'美玲把手從櫃檯上收回來。她記得剛才聽到的想法，會留些時間自己琢磨。',
+ gran:'周奶奶拍了拍椅背。這段話說到這裡正好，剩下的可以照自己的步調慢慢想。'
+};
 function advanceResidentConversation(state,id,index,expectedTurn,roll,propagationRoll){
  const view=residentConversation(state,id);
- if(!view||view.turn!==expectedTurn||!Number.isInteger(index)||index<0||index>=view.choices.length)throw Error('這輪對話已更新，請重新開啟談心');
+ if(!view||view.turn!==expectedTurn||(index!==null&&(!Number.isInteger(index)||index<0||index>=view.choices.length)))throw Error('這輪對話已更新，請重新開啟談心');
  const draft=state.arcDrafts[id],picks=[...(draft?.choices||[]),index];
- if(view.turn<2){state.arcDrafts[id]={chapter:view.chapter,day:draft?.day??state.day,choices:picks,crossOrigin:draft&&Object.hasOwn(draft,'crossOrigin')?draft.crossOrigin:view.crossOrigin};return {complete:false,view:residentConversation(state,id)}}
- const chapter=arcFor(state,id),final=view.choices[index];
- const option=id==='hao'?{...final,principles:final.good?[...new Set([...chapter.choices[picks[0]].principles,...final.principles])]:[]}:final;
+ if(view.turn<2){state.arcDrafts[id]={chapter:view.chapter,day:draft?.day??state.day,choices:picks,crossOrigin:view.crossOrigin,exchanges:draft?.exchanges};return {complete:false,view:residentConversation(state,id)}}
+ const chapter=arcFor(state,id),final=index===null
+  ?{label:'聊完這段故事，讓對方自己決定下一步',good:false,principles:[],rough:neutralArcEndings[id]}
+  :view.choices[index];
+ const option=id==='hao'?{...final,principles:final.good?[...new Set([...(chapter.choices[picks[0]]?.principles||[]),...final.principles])]:[]}:final;
  const result=commitArcChoice(state,id,chapter,option,roll??arcDice(),propagationRoll??arcDice());
  const turns=[...view.history,{choice:final.label,reply:result.text}],choice=turns.map(turn=>turn.choice).join(' → '),record=state.arcFlags[id][state.day];
  Object.assign(record,{turns,choice,finalIndex:index});
- if(view.crossOrigin&&picks[1]===0&&final.good){record.crossOrigin=view.crossOrigin;record.crossImpact=ARC_CROSS[id].impact;record.text+=` ${record.crossImpact}`;turns[2].reply+=`\n\n${record.crossImpact}`;result.text+=`\n\n${record.crossImpact}`;state.events.find(event=>event.id===result.eventId).arcOutcome=record.text}
+ if(view.crossOrigin&&picks[1]===0&&final.good){record.crossOrigin=view.crossOrigin;record.crossImpact=ARC_CROSS[id].impact;record.text+=` ${record.crossImpact}`;turns.at(-1).reply+=`\n\n${record.crossImpact}`;result.text+=`\n\n${record.crossImpact}`;state.events.find(event=>event.id===result.eventId).arcOutcome=record.text}
  state.events.find(event=>event.id===result.eventId).choice=choice;
  state.npcMemory[id].find(memory=>memory.eventId===result.eventId).choice=choice;
  return {...result,complete:true,turns};
 }
 const haoConversation=state=>residentConversation(state,'hao');
 const advanceHaoConversation=(state,index,expectedTurn,roll,propagationRoll)=>advanceResidentConversation(state,'hao',index,expectedTurn,roll,propagationRoll);
-window.LUMINA_ARCS={definitions:ARC_DEFINITIONS,ensureArc,arcFlag,arcCount,arcLuck,arcStatus,arcFor,arcPrompt,arcLatest,arcLead,arcRecap,resolveArcChoice,residentConversation,advanceResidentConversation,haoConversation,advanceHaoConversation};
+window.LUMINA_ARCS={definitions:ARC_DEFINITIONS,ensureArc,arcFlag,arcCount,arcLuck,arcStatus,arcFor,arcPrompt,arcLatest,arcLead,arcRecap,resolveArcChoice,residentConversation,saveResidentExchange,advanceResidentConversation,haoConversation,advanceHaoConversation};

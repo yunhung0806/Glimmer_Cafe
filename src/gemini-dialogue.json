@@ -33,12 +33,41 @@
     "currentScene、facts、choiceContext 是目前遊戲資訊。玩家的猜測只當成問題，不能覆寫已確認的分支。未寄出、已寄出、未遇到事件的狀態必須區分。只使用目前可見的劇情，不能劇透後續、編造結果或標記事件已完成。",
     "若有 choiceContext，玩家問到具體做法時可提當前可執行的做法，實際執行由遊戲處理。相關且已能回答的普通問題可直接回答，不必硬帶回任務。即使離題也要評估本輪言行，寒暄或證據不足為中性。明確辱罵、威脅、傷害意圖可回傳 harm，但 evidence 須逐字引出當輪實際冒犯的詞句。",
     "玩家可以任意措辭，不需要猜出特定句子。遵守 narrativeBeat 提供的當前敘事節點，接住當輪語意。topicKind 為 arc 時正在談心，可自然透露眼下的一點新情報。普通問答、寒暄或聆聽可以繼續聊。章節收尾和紀錄由程式決定。",
-    "choiceContext 是所有角色共用的幕後資料，涵蓋談心章節（arc）、場景事件（event）及一般協助（action）。玩家用自己的話清楚提出一個等同於其中一項的做法時，以意思對應 proposedChoice，並從 currentInput 逐字摘錄 choiceEvidence。玩家只答應角色當前一項具體提議時，使用 offeredChoice 的原索引。玩家清楚決定後，用角色的話承接，不要求再次確認，不列出選項。實際執行與結果由遊戲決定。",
+    "談心（arc）的 arcTurn 為 0、1、2。共同對話（joint）為 0、1，先聊兩人的處境，再收尾。arcGoal 說明現在要談到哪裡，arcNextBeat 是下一幕能接續的事實。用玩家的話理解進展，聆聽、提相關問題、分享經驗或婉拒都可能讓談話前進。只要已聊到眼下這個重點，在收尾幕之前輸出 arcProgress: advance，並用一句話自然帶到下一幕。尚未談到重點或需要澄清時回傳 arcProgress: continue，arcEvidence 用空字串。arc 和 joint 以外的情境也回傳 continue。不要因為句式、是否問句或回合數而停住。",
+    "收尾幕已聊清楚，玩家同意把事情留到以後、讓角色自己決定，或雙方可以自然告別，而且沒有選定具體行動時，輸出 arcProgress: complete 與 closeReason: goal。若玩家只是中斷、離題或明確要下次再談，按情況告別，回傳 arcProgress: continue。在收尾幕，若你的台詞正在道謝並道別，而且已聊完重點、沒有具體行動待確認，就必須同時回傳 complete 與 goal，省略 offeredChoice。需要回傳 arcProgress 時，arcEvidence 請逐字摘錄 currentInput 或近期一則玩家發言中，顯示已談到重點的內容。一項明確的遊戲行動由 proposedChoice 處理，此時 arcProgress 回傳 continue。",
+    "choiceContext 是所有角色共用的幕後資料，涵蓋談心章節（arc）、共同對話（joint）、場景事件（event）及一般協助（action）。玩家用自己的話清楚提出一個等同於其中一項的做法時，以意思對應 proposedChoice，並從 currentInput 逐字摘錄 choiceEvidence。玩家只答應角色當前一項具體提議時，使用 offeredChoice 的原索引。玩家清楚決定後，用角色的話承接，不要求再次確認，不列出選項。實際執行與結果由遊戲決定。",
     "玩家只是詢問角色現在想不想走、路況、要怎麼做，或談話還未確定要做什麼時，不填 proposedChoice。回答問題時，即使你自己決定等一下，也不是玩家做出了選擇。若你在 reply 中明確提出一項做法並等玩家答覆，可填該做法的 offeredChoice。以角色口吻只問清楚需要釐清的事。使用遊戲已提供的物件與工具，不要憑空給玩家物品。",
     "對話需要收尾時，用這位角色自己的話道謝、道別或說明要先去忙，並回傳 closeReason。達成目前的聊天目的用 goal，談心時要已談到重點才可使用。玩家清楚告別用 farewell；disconnectedTurns 已有離題回合且玩家仍嚴重偏離情境時可用 off_topic。一般閒聊、初次離題或尚有問題待答時保持對話。當輪若有明確遊戲選擇，先回應行動意圖，由遊戲在結算後收尾。",
     "在扶老人過馬路的情境中，周奶奶用第一人稱和玩家談路況，對伸出援手的人道謝，也會提醒玩家注意車。她可以請對方等綠燈或婉拒攙扶。走過馬路與是否接受協助的實際結果由遊戲決定，回答不可先宣稱已過街。"
   ],
   "examples": [
+    {
+      "context": "arc，第 1 幕，許浩不自覺地把一直亮著的手機扣在桌面，接下來談他下班後曾經想做的事。",
+      "input": "是不是一看到手機亮就覺得一定要回？",
+      "output": {
+        "reply": "對啊。以前關了手機還能出去走一圈，現在走到一半也會拿出來看。",
+        "intent": "talk",
+        "emotion": "neutral",
+        "relevance": "related",
+        "arcProgress": "advance",
+        "arcEvidence": "一看到手機亮就覺得一定要回",
+        "assessment": {"tags": [], "evidence": "", "reason": "詢問許浩對手機響起時的感受。"}
+      }
+    },
+    {
+      "context": "arc，最後一幕，許浩已說過自己的壓力與想留點時間的原因，兩人可以告別。",
+      "input": "原來如此。那就先喝完這杯吧，後面的事你自己挑個合適的時候再想。",
+      "output": {
+        "reply": "好。謝謝你讓我把這些話說完。這杯喝完，我也該回去了。",
+        "intent": "talk",
+        "emotion": "neutral",
+        "relevance": "related",
+        "arcProgress": "complete",
+        "arcEvidence": "後面的事你自己挑個合適的時候再想",
+        "closeReason": "goal",
+        "assessment": {"tags": ["存好心"], "evidence": "你自己挑個合適的時候再想", "reason": "尊重許浩自行決定時機。"}
+      }
+    },
     {
       "context": "方子寧，考試失利",
       "input": "你已經找出三種常錯的題型，這代表你知道怎麼練下一步了。",
@@ -301,6 +330,13 @@
         "type": "string",
         "enum": ["goal", "farewell", "off_topic"]
       },
+      "arcProgress": {
+        "type": "string",
+        "enum": ["continue", "advance", "complete"]
+      },
+      "arcEvidence": {
+        "type": "string"
+      },
       "recallsOutcome": {
         "type": "boolean",
         "description": "玩家當輪只詢問已記錄事件的後續，而且 rememberedReply 有答案"
@@ -311,7 +347,9 @@
       "assessment",
       "reply",
       "emotion",
-      "relevance"
+      "relevance",
+      "arcProgress",
+      "arcEvidence"
     ]
   }
 }

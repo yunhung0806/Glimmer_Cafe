@@ -43,6 +43,7 @@
             <span class="quest-summary-copy">
               <span class="quest-label">主線任務</span>
               <span id="questObjective" aria-live="polite"></span>
+              <span id="questSideCount" aria-live="polite"></span>
             </span>
           </summary>
           <div id="questDetails" class="quest-details">
@@ -50,16 +51,8 @@
             <p id="storyPreparation" class="story-preparation"></p>
             <p id="todayPlan" class="today-plan"></p>
             <details class="story-details">
-              <summary>六位居民的今日進度</summary>
+              <summary>六位居民的故事進度</summary>
               <div id="residentPlan" class="story-list"></div>
-            </details>
-            <details class="story-details">
-              <summary>七日行程與今日事件</summary>
-              <p class="atlas-note">每個場景每天可完成一件場景事件。選好想追的故事，再到標示地點互動；未完成的後續會留到下一天。</p>
-              <div id="storyWeekMap" class="story-list"></div>
-              <div class="story-filters"><label for="storySearch">搜尋今日事件</label><input id="storySearch" type="search" placeholder="輸入事件或居民名稱"><label for="storyType">事件類型</label><select id="storyType"><option value="all">全部可追事件</option><option value="after">待接續後續</option><option value="root">起始事件</option><option value="tracked">正在追蹤</option></select></div>
-              <div id="storyBoard" class="story-list"></div>
-              <p id="storyBoardStatus" role="status" aria-live="polite"></p>
             </details>
             <details class="story-details">
               <summary>本週選擇時間線 <span id="storyTimelineCount"></span></summary>
@@ -189,7 +182,7 @@
         <div><dt>查看地圖</dt><dd>左上角小地圖顯示附近街區。點小地圖或按 M 開關小鎮全地圖。</dd></div>
         <div><dt>尋找故事</dt><dd>在居民當天出現的地點找他談心。咖啡館的窗邊座位每天有不同見聞，遇過的事件也可能在隔天有後續。</dd></div>
         <div><dt>室內互動</dt><dd>室內也可使用 WASD、方向鍵或畫面方向按鈕走動。走近標記按 E；也可點標記或按標記上的數字。對話時可連續回應，按 Esc 暫離。</dd></div>
-        <div><dt>經營與進度</dt><dd>在咖啡館用咖啡機營業、補充原料；雜貨店可買點心或準備互助包；學校每天可在練習桌留下一張練習卡；公園每天可在志工工具箱選擇清理步道或照料花圃。按 B 開關背包，查看金錢和物資。展開小地圖下方的任務提示，可查看七日行程與今日事件；先追蹤想看的故事，再前往場景互動。圖鑑可查歷次已讀分支，也能下載或匯入備份。用「結束今天」推進七天故事。</dd></div>
+        <div><dt>經營與進度</dt><dd>在咖啡館用咖啡機營業、補充原料；雜貨店可買點心或準備互助包；學校每天可在練習桌留下一張練習卡；公園每天可在志工工具箱選擇清理步道或照料花圃。按 B 開關背包，查看金錢和物資。主線提示會指引下一步。支線只顯示剩餘數量，可到各場景自行探索。圖鑑可查歷次已讀分支，也能下載或匯入備份。完成當天的主線後，用「結束今天」推進七天故事。</dd></div>
       </dl>
     </dialog>
 

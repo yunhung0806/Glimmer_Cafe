@@ -24,7 +24,7 @@ test('similar free text maps to the selected action; a question is only a check-
 test('stored trust changes the offered check-in prompt',()=>{
   const state=fresh();actions.resolveNpcAction(state,'ning','checkin');state.day=2;actions.resolveNpcAction(state,'ning','checkin');
   assert.equal(state.npcTrust.ning,2);
-  assert.match(actions.npcActionPrompts(state,'ning')[0].label,/多說一點/);
+  assert.equal(actions.npcActionPrompts(state,'ning')[0].id,'confidence');
 });
 test('dialogue choices expose a concrete follow-up after help',()=>{
  const state=fresh();assert.equal(actions.npcActionPrompts(state,'ning')[1].id,'help');
@@ -36,7 +36,8 @@ test('trust unlocks one personal confidence with a next-day reply for every resi
  for(const id of ['ning','yu','an','mei','hao','gran']){const state=fresh();assert.equal(actions.npcActionPrompts(state,id).some(item=>item.id==='confidence'),false);
   assert.match(actions.resolveNpcAction(state,id,'confidence').text,/過幾天/);
   actions.resolveNpcAction(state,id,'checkin');state.day=2;actions.resolveNpcAction(state,id,'checkin');
-  assert.equal(actions.npcActionPrompts(state,id).at(-1).id,'confidence');
+  assert.equal(actions.npcActionPrompts(state,id)[0].id,'confidence');
+  assert.equal(actions.npcActionPrompts(state,id).length,3);
   const reply=actions.resolveNpcAction(state,id,'confidence');assert.match(reply.text,/。/);
   assert.equal(state.npcActionFlags[`confidence-${id}`].day,2);
   assert.equal(actions.npcActionPrompts(state,id).some(item=>item.id==='confidence'),false);

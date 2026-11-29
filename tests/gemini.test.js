@@ -132,3 +132,39 @@ test('a direct memory question uses the recorded reply while new actions keep Ge
  assert.equal(action.reply,output.reply);
  assert.equal(action.proposedChoice,0);
 });
+
+test('Gemini story progress needs player evidence and a matching chapter phase',async t=>{
+ const previous=process.env.GEMINI_API_KEY;
+ process.env.GEMINI_API_KEY='test-only-key';
+ t.after(()=>{if(previous===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=previous});
+ const output={reply:'我願意接著說。',intent:'talk',emotion:'neutral',relevance:'related',
+  arcProgress:'advance',arcEvidence:'這些電話讓你很累嗎',
+  assessment:{tags:[],evidence:'',reason:'詢問角色眼下的感受。'}};
+ const input='這些電話讓你很累嗎？';
+ const context={topicKind:'arc',arcTurn:0,arcGoal:'聊聊手機',arcNextBeat:'許浩提到下班後的時間'};
+ const resolve=(overrides={},extra={})=>resolveDialogue({person:'hao',input,context:{...context,...overrides},...extra},(_,request)=>{
+  const data=JSON.parse(JSON.parse(request.body).contents[0].parts[0].text);
+  assert.equal(data.arcGoal,context.arcGoal);
+  assert.equal(data.arcNextBeat,context.arcNextBeat);
+  return fakeGemini(output);
+ });
+ assert.equal((await resolve()).arcProgress,'advance');
+ assert.equal((await resolve({arcTurn:2})).arcProgress,null);
+ assert.equal((await resolve({topicKind:'event'})).arcProgress,null);
+ output.arcEvidence='先把手機放在桌上';
+ assert.equal((await resolve()).arcProgress,null);
+ assert.equal((await resolve({}, {history:[{role:'assistant',content:'先把手機放在桌上'}]})).arcProgress,null);
+ assert.equal((await resolve({}, {history:[{role:'user',content:'先把手機放在桌上吧'}]})).arcProgress,'advance');
+ output.arcProgress='complete';
+ output.arcEvidence='這些電話讓你很累嗎';
+ output.closeReason='goal';
+ assert.equal((await resolve({arcTurn:2})).arcProgress,'complete');
+ assert.equal((await resolve({arcTurn:1})).arcProgress,null);
+ assert.equal((await resolve({topicKind:'joint',arcTurn:1})).arcProgress,'complete');
+ output.offeredChoice=0;
+ const closed=await resolve({arcTurn:2,choiceCount:3});
+ assert.equal(closed.arcProgress,'complete');
+ assert.equal(closed.offeredChoice,null);
+ output.arcEvidence='';
+ assert.equal((await resolve({arcTurn:2})).arcProgress,'complete');
+});

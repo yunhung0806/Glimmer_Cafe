@@ -44,7 +44,10 @@ def gemini_payload(person, text, history, context):
         'rememberedReply': context.get('rememberedReply', '')[:450] if isinstance(context.get('rememberedReply'), str) else '',
         'narrativeBeat': context.get('narrativeBeat', '')[:800] if isinstance(context.get('narrativeBeat'), str) else '',
         'choiceContext': context.get('choiceContext', '')[:900] if isinstance(context.get('choiceContext'), str) else '',
-        'topicKind': context['topicKind'] if context.get('topicKind') in ('arc', 'event', 'action') else 'chat',
+        'arcTurn': context['arcTurn'] if type(context.get('arcTurn')) is int and 0 <= context['arcTurn'] <= 2 else None,
+        'arcGoal': context.get('arcGoal', '')[:500] if isinstance(context.get('arcGoal'), str) else '',
+        'arcNextBeat': context.get('arcNextBeat', '')[:400] if isinstance(context.get('arcNextBeat'), str) else '',
+        'topicKind': context['topicKind'] if context.get('topicKind') in ('arc', 'joint', 'event', 'action') else 'chat',
         'offeredChoice': context.get('offeredChoice') if type(context.get('offeredChoice')) is int else None,
         'disconnectedTurns': min(3, max(0, context['disconnectedTurns'])) if type(context.get('disconnectedTurns')) is int else 0,
         'memory': json.dumps(context.get('memory', []), ensure_ascii=False)[:500],
@@ -58,7 +61,7 @@ def gemini_payload(person, text, history, context):
     }
 
 
-def validate_response(raw, text, context=None):
+def validate_response(raw, text, context=None, history=None):
     relevance = raw.get('relevance')
     reply = raw.get('reply')
     intent, emotion = raw.get('intent'), raw.get('emotion')
@@ -94,11 +97,35 @@ def validate_response(raw, text, context=None):
         offered = None
     close_reason = raw.get('closeReason')
     confirmed_memory = context.get('rememberedReply') if isinstance(context, dict) else None
-    if (raw.get('recallsOutcome') is True and intent == 'talk' and relevance == 'related'
-            and proposed is None and offered is None and isinstance(confirmed_memory, str) and confirmed_memory.strip()):
+    recalls_outcome = (raw.get('recallsOutcome') is True and intent == 'talk' and relevance == 'related'
+                       and proposed is None and offered is None
+                       and isinstance(confirmed_memory, str) and confirmed_memory.strip())
+    if recalls_outcome:
         reply = confirmed_memory
+    context = context if isinstance(context, dict) else {}
+    arc_evidence = raw.get('arcEvidence')
+    arc_evidence = arc_evidence.strip() if isinstance(arc_evidence, str) else ''
+    recent = history[-8:] if isinstance(history, list) else []
+    has_arc_evidence = len(arc_evidence) >= 2 and (arc_evidence in text or any(
+        isinstance(turn, dict) and turn.get('role') == 'user' and isinstance(turn.get('content'), str)
+        and arc_evidence in turn['content'][:200] for turn in recent))
+    arc_progress = None
+    arc_turn = context.get('arcTurn')
+    topic = context.get('topicKind')
+    final_turn = {'joint': 1, 'arc': 2}.get(topic) if isinstance(topic, str) else None
+    can_progress = (final_turn is not None and type(arc_turn) is int and 0 <= arc_turn <= final_turn and can_choose
+                    and proposed is None and not recalls_outcome)
+    if (can_progress and offered is None and has_arc_evidence and raw.get('arcProgress') == 'advance'
+            and arc_turn < final_turn and close_reason not in CLOSE_REASONS):
+        arc_progress = 'advance'
+    finished_on_goal = close_reason == 'goal' or (
+        has_arc_evidence and raw.get('arcProgress') == 'complete' and close_reason not in CLOSE_REASONS)
+    if can_progress and arc_turn == final_turn and finished_on_goal:
+        arc_progress = 'complete'
+        close_reason = 'goal'
+        offered = None
     return {'mode': 'Gemini', 'reply': reply.strip()[:160], 'intent': intent, 'emotion': emotion, 'relevance': relevance, 'proposedChoice': proposed,
-            'offeredChoice': offered, 'closeReason': close_reason if close_reason in CLOSE_REASONS else None,
+            'offeredChoice': offered, 'closeReason': close_reason if close_reason in CLOSE_REASONS else None, 'arcProgress': arc_progress,
             'assessment': {'tags': tags, 'evidence': evidence if tags or (intent == 'harm' and len(evidence) >= 2 and evidence in text) else '', 'reason': reason.strip()[:100]}}
 
 
@@ -123,7 +150,7 @@ def dialogue(data):
         if candidate.get('finishReason') != 'STOP':
             return {**offline(text), 'unavailable': True}
         output = ''.join(part.get('text', '') for part in candidate['content']['parts'] if not part.get('thought'))
-        return validate_response(json.loads(output), text, data.get('context'))
+        return validate_response(json.loads(output), text, data.get('context'), data.get('history'))
     except (OSError, ValueError, KeyError, IndexError, AttributeError, TypeError):
         return {**offline(text), 'unavailable': True}
 

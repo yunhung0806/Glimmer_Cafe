@@ -12,22 +12,37 @@
   const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
   if(!object(state.jointFlags))state.jointFlags={};if(!object(state.jointDrafts))state.jointDrafts={};
   for(const [id,flag] of Object.entries(state.jointFlags))if(!stories[id]||!object(flag)||!Number.isInteger(flag.day)||flag.day<stories[id].day||flag.day>state.day||typeof flag.title!=='string'||typeof flag.first!=='string'||typeof flag.choice!=='string'||typeof flag.outcome!=='string'||typeof flag.success!=='boolean'||typeof flag.acted!=='boolean'||!Array.isArray(flag.people)||flag.people.length!==2||!flag.people.every((person,index)=>person===stories[id].people[index]))delete state.jointFlags[id];
-  for(const [id,draft] of Object.entries(state.jointDrafts))if(!stories[id]||!object(draft)||state.jointFlags[id]||!Number.isInteger(draft.day)||draft.day<stories[id].day||draft.day>state.day||!Number.isInteger(draft.first)||draft.first<0||draft.first>2)delete state.jointDrafts[id];
+  for(const [id,draft] of Object.entries(state.jointDrafts))if(!stories[id]||!object(draft)||state.jointFlags[id]||!Number.isInteger(draft.day)||draft.day<stories[id].day||draft.day>state.day||(Object.hasOwn(draft,'first')&&draft.first!==null&&(!Number.isInteger(draft.first)||draft.first<0||draft.first>2)))delete state.jointDrafts[id];
   return state
  }
  function available(state,id,present){ensure(state);const story=stories[id];return !!story&&!state.finished&&!state.gathering&&state.day>=story.day&&state.scene==='cafe'&&!state.jointFlags[id]&&story.people.every(person=>present.includes(person)&&globalThis.LUMINA_ARCS.arcCount(state,person)>=2)}
  function candidates(state,present){return Object.keys(stories).filter(id=>available(state,id,present))}
- function view(state,id,present){if(!available(state,id,present))return null;const story=stories[id],draft=state.jointDrafts[id];return {id,title:story.title,people:story.people,turn:draft?1:0,text:draft?`${story.first[draft.first][1]}\n\n${story.closing}`:`${story.opening}\n\n${story.prompt}`,choices:draft?story.choices.map(([label,cost])=>({label:`${label}${cost?` · 體力 ${cost}`:''}`,disabled:state.energy<cost})):story.first.map(([label])=>({label}))}}
+ function view(state,id,present){
+  if(!available(state,id,present))return null;
+  const story=stories[id],draft=state.jointDrafts[id],turn=draft&&Object.hasOwn(draft,'first')?1:0;
+  const beat=turn===0?story.opening+'\n\n'+story.prompt:story.closing;
+  const text=[turn&&story.first[draft.first]?.[1],beat].filter(Boolean).join('\n\n');
+  const choices=turn===0?story.first.map(([label])=>({label})):
+   story.choices.map(([label,cost])=>({label,cost,disabled:state.energy<cost}));
+  return {id,title:story.title,people:story.people,turn,text,beat,nextBeat:turn===0?story.closing:'',choices};
+ }
+ function saveExchange(state,id,exchange){
+  const draft=state.jointDrafts[id]??{day:state.day};
+  const exchanges=Array.isArray(draft.exchanges)?draft.exchanges:[];
+  draft.exchanges=[...exchanges.slice(-7),exchange];
+  state.jointDrafts[id]=draft;
+ }
  function advance(state,id,index,turn,present,roll=globalThis.LUMINA_RANDOM?.()??Math.random()){
-  const current=view(state,id,present);if(!current||current.turn!==turn||!Number.isInteger(index)||index<0||index>=current.choices.length)throw Error('這段對話目前無法接續');
-  const story=stories[id];if(turn===0){state.jointDrafts[id]={day:state.day,first:index};return {complete:false,reply:story.first[index][1]}}
+  const current=view(state,id,present);if(!current||current.turn!==turn||(index!==null&&(!Number.isInteger(index)||index<0||index>=current.choices.length)))throw Error('這段對話目前無法接續');
+  const story=stories[id];if(turn===0){state.jointDrafts[id]={...state.jointDrafts[id],day:state.day,first:index,offeredChoice:null};return {complete:false,reply:story.first[index]?.[1]||''}}
+  if(index===null)index=2;
   const [choice,cost]=story.choices[index];if(state.energy<cost)throw Error('體力不足，請先休息');const acted=index<2,success=acted&&roll<.75,outcome=story.outcomes[index][acted?(success?0:1):0],recordId=`event-${++state.eventSerial}`;
-  state.energy-=cost;state.time=Math.min(21,state.time+1);state.jointFlags[id]={day:state.day,people:story.people,first:story.first[state.jointDrafts[id].first][0],choice,success,acted,outcome,title:story.title};delete state.jointDrafts[id];
+  state.energy-=cost;state.time=Math.min(21,state.time+1);state.jointFlags[id]={day:state.day,people:story.people,first:story.first[state.jointDrafts[id].first]?.[0]||'聽兩位居民聊聊',choice,success,acted,outcome,title:story.title};delete state.jointDrafts[id];
   state.events.push({id:recordId,title:story.title,day:state.day,scene:'cafe',owner:story.people[0],partner:story.people[1],people:story.people,choice,outcome,success,joint:true});
   for(const person of story.people){state.npcMemory[person]??=[];state.npcMemory[person].push({eventId:`joint-${id}`,title:story.title,day:state.day,choice,success,kind:acted,outcome})}
   if(acted){state.kindness++;state.principles=[...new Set([...state.principles,'存好心','給人方便'])];for(const person of story.people)state.links.push({from:'player',to:person,action:choice,origin:recordId,id:`${recordId}-${person}`});if(success){state.links.push({from:story.people[0],to:story.people[1],action:story.title,origin:recordId,id:`${recordId}-shared`});state.community++}}
   return {complete:true,title:story.title,choice,success,outcome,people:story.people,reply:outcome}
  }
  function recap(state){ensure(state);return Object.values(state.jointFlags).sort((a,b)=>a.day-b.day).map(record=>`第 ${record.day} 天，${record.people.map(id=>names[id]).join('和')}在「${record.title}」選擇「${record.choice}」。${record.outcome}`)}
- root.LUMINA_JOINT={stories,ensure,available,candidates,view,advance,recap};
+ root.LUMINA_JOINT={stories,ensure,available,candidates,view,saveExchange,advance,recap};
 })(typeof window==='undefined'?globalThis:window);

@@ -31,7 +31,10 @@ function geminiPayload(person, input, history, context) {
     rememberedReply: typeof context.rememberedReply === 'string' ? context.rememberedReply.slice(0, 450) : '',
     narrativeBeat: typeof context.narrativeBeat === 'string' ? context.narrativeBeat.slice(0, 800) : '',
     choiceContext: typeof context.choiceContext === 'string' ? context.choiceContext.slice(0, 900) : '',
-    topicKind: ['arc','event','action'].includes(context.topicKind) ? context.topicKind : 'chat',
+    arcTurn: Number.isInteger(context.arcTurn) && context.arcTurn >= 0 && context.arcTurn <= 2 ? context.arcTurn : null,
+    arcGoal: typeof context.arcGoal === 'string' ? context.arcGoal.slice(0, 500) : '',
+    arcNextBeat: typeof context.arcNextBeat === 'string' ? context.arcNextBeat.slice(0, 400) : '',
+    topicKind: ['arc','joint','event','action'].includes(context.topicKind) ? context.topicKind : 'chat',
     offeredChoice: Number.isInteger(context.offeredChoice) ? context.offeredChoice : null,
     disconnectedTurns: Number.isInteger(context.disconnectedTurns) ? Math.min(3, Math.max(0, context.disconnectedTurns)) : 0,
     energy: Number.isFinite(context.energy) ? context.energy : null,
@@ -48,7 +51,7 @@ function geminiPayload(person, input, history, context) {
   };
 }
 
-function validateResponse(raw, input, context) {
+function validateResponse(raw, input, context, history) {
   if (!raw || typeof raw.reply !== 'string' || !raw.reply.trim() || !intents.includes(raw.intent) || !emotions.includes(raw.emotion) || !relevance.includes(raw.relevance)) {
     throw Error('回應格式不完整');
   }
@@ -71,14 +74,29 @@ function validateResponse(raw, input, context) {
   const canChoose = ['talk','help'].includes(raw.intent) && raw.relevance === 'related';
   const proposedChoice = canChoose && !choiceQuestion.test(input) && hasChoice(raw.proposedChoice)
     && choiceEvidence.length >= 2 && input.includes(choiceEvidence) ? raw.proposedChoice : null;
-  const offeredChoice = canChoose && proposedChoice === null && hasChoice(raw.offeredChoice) ? raw.offeredChoice : null;
-  const closeReason = closeReasons.includes(raw.closeReason) ? raw.closeReason : null;
+  let offeredChoice = canChoose && proposedChoice === null && hasChoice(raw.offeredChoice) ? raw.offeredChoice : null;
+  let closeReason = closeReasons.includes(raw.closeReason) ? raw.closeReason : null;
   const confirmedMemory = typeof context.rememberedReply === 'string' ? context.rememberedReply.trim() : '';
   const recallsOutcome = raw.recallsOutcome === true && raw.intent === 'talk' && raw.relevance === 'related'
     && proposedChoice === null && offeredChoice === null && Boolean(confirmedMemory);
+  const arcEvidence = typeof raw.arcEvidence === 'string' ? raw.arcEvidence.trim() : '';
+  const hasArcEvidence = arcEvidence.length >= 2 && (input.includes(arcEvidence) ||
+    (Array.isArray(history) && history.slice(-8).some(turn => turn?.role === 'user' &&
+      typeof turn.content === 'string' && turn.content.slice(0, 200).includes(arcEvidence))));
+  const finalTurn = context.topicKind === 'joint' ? 1 : context.topicKind === 'arc' ? 2 : null;
+  const canProgress = finalTurn !== null && [0, 1, 2].includes(context.arcTurn) && canChoose && !recallsOutcome
+    && proposedChoice === null;
+  let arcProgress = null;
+  if (canProgress && offeredChoice === null && hasArcEvidence && raw.arcProgress === 'advance' && context.arcTurn < finalTurn && !closeReason) arcProgress = 'advance';
+  const finishedOnGoal = closeReason === 'goal' || (hasArcEvidence && raw.arcProgress === 'complete' && !closeReason);
+  if (canProgress && context.arcTurn === finalTurn && finishedOnGoal) {
+    arcProgress = 'complete';
+    closeReason = 'goal';
+    offeredChoice = null;
+  }
   const reply = recallsOutcome ? confirmedMemory : raw.reply.trim();
   const reason = assessment.tags.length && !tags.length ? '這次沒有足夠的原句證據可確認實踐。' : assessment.reason.trim().slice(0, 100);
-  return {mode: 'Gemini', reply: reply.slice(0, 160), intent: raw.intent, emotion: raw.emotion, relevance: raw.relevance, proposedChoice, offeredChoice, closeReason,
+  return {mode: 'Gemini', reply: reply.slice(0, 160), intent: raw.intent, emotion: raw.emotion, relevance: raw.relevance, proposedChoice, offeredChoice, closeReason, arcProgress,
     assessment: {tags, evidence: tags.length || (grounded && raw.intent === 'harm') ? evidence : '', reason}};
 }
 
@@ -102,7 +120,7 @@ export async function resolveDialogue(data, request = fetch) {
     const candidate = result.candidates?.[0];
     if (!candidate || candidate.finishReason !== 'STOP') return {...offline(text), unavailable: true};
     const reply = candidate.content.parts.filter(part => !part.thought).map(part => part.text || '').join('');
-    return validateResponse(JSON.parse(reply), text, context || {});
+    return validateResponse(JSON.parse(reply), text, context || {}, history);
   } catch {
     return {...offline(text), unavailable: true};
   }

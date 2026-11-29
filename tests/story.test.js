@@ -11,13 +11,13 @@ test('completed NPC event stays completed and unlocks a later follow-up',()=>{
   story.resolveStoryChoice(state,'rain',0,.1,.1);
   assert.equal(state.npcMemory.hao[0].eventId,'rain');
   assert.match(story.npcStoryLine(state,'hao','原本台詞'),/謝謝你陪我走過那段路/);
-  assert.equal(story.storyOffer(state,'cafe'),null);
+  assert.ok(story.storyOffer(state,'cafe')&&!/^rain/.test(story.storyOffer(state,'cafe').id));
   state.day=2;assert.equal(story.storyOffer(state,'cafe').id,'rain-after');
   story.resolveStoryChoice(state,'rain-after',0,.1,.1);
-  assert.equal(story.storyOffer(state,'cafe'),null);
+  assert.ok(story.storyOffer(state,'cafe')&&!/^rain/.test(story.storyOffer(state,'cafe').id));
   assert.throws(()=>story.resolveStoryChoice(state,'rain',0,.1,.1));
 });
-test('a scripted NPC help does not consume the daily story slot',()=>{
+test('a scripted NPC help leaves the scheduled scene story available',()=>{
   const state=fresh();
   assert.equal(story.storyOffer(state,'cafe').id,'rain');
   context.LUMINA_NPC_ACTIONS.resolveNpcAction(state,'hao','help',.1,.1);
@@ -35,16 +35,16 @@ test('every authored follow-up names the saved choice and its real result',()=>{
  const definitions=story.storyDefinitions(),roots=Object.values(definitions).filter(event=>!event.after&&definitions[`${event.id}-after`]);
  assert.equal(roots.length,34);
  for(const root of roots)for(const [choice,roll] of [[0,.1],[1,.9],[2,.1]]){
-  const state=fresh();state.scene=root.scene;
+  const state=fresh();state.scene=root.scene;state.day=root.day??1;
   story.resolveStoryChoice(state,root.id,choice,roll,.9);
   const record=state.events.find(event=>event.title===root.title&&event.choice===root.choices[choice][0]);
-  state.day=2;
+  state.day=definitions[root.id+'-after'].day??state.day+1;
   const next=story.storyEvent(state,`${root.id}-after`).description;
   assert.ok(next.includes(root.choices[choice][0]),`${root.id} should remember choice ${choice}`);
   if(record.outcome)assert.ok(next.includes(record.outcome),`${root.id} should remember the actual result`);
  }
 });
-test('the daily event board can pin any available story without consuming its slot',()=>{
+test('resolving a selected scene story leaves other eligible events',()=>{
  const state=fresh(),all=story.storyCandidates(state,'cafe',['hao']);
  assert.ok(all.some(event=>event.id==='rain'));
  assert.ok(all.some(event=>event.id==='life-26'));
@@ -52,7 +52,8 @@ test('the daily event board can pin any available story without consuming its sl
  assert.equal(story.storyOffer(state,'cafe',['hao']).id,'life-26');
  assert.throws(()=>story.selectStoryOffer(state,'park','rain',['an']));
  story.resolveStoryChoice(state,'life-26',2,.1,.9);
- assert.equal(story.storyCandidates(state,'cafe',['hao']).length,0);
+ assert.ok(story.storyCandidates(state,'cafe',['hao']).some(event=>event.id==='rain'));
+ assert.ok(!story.storyCandidates(state,'cafe',['hao']).some(event=>event.id==='life-26'||event.id==='life-26-after'));
  state.day=2;
  assert.ok(story.storyCandidates(state,'cafe',['hao']).some(event=>event.id==='life-26-after'));
 });
@@ -91,12 +92,12 @@ test('rain letter stays unsent after an unsuccessful attempt or a personal decis
   assert.equal(other.kindness,0);
 });
 test('grocery dispute changes the next scene, Mei dialogue, and the notice board outcome',()=>{
-  const state=fresh();state.scene='shop';
+  const state=fresh();state.scene='shop';state.day=4;
   assert.equal(story.storyOffer(state,'shop',['mei']).id,'neighbors');
   const dispute=story.resolveStoryChoice(state,'neighbors',0,.1,.9);
   assert.match(dispute.text,/輪流預留的辦法/);
   assert.match(story.npcStoryLine(state,'mei','原本台詞'),/聽完每個人的話/);
-  state.day=2;
+  state.day=5;
   assert.equal(story.storyOffer(state,'shop',['mei']).id,'neighbors-after');
   assert.match(story.storyEvent(state,'neighbors-after').description,/變成了對話/);
   const board=story.resolveStoryChoice(state,'neighbors-after',0,.1,.9);
@@ -105,58 +106,58 @@ test('grocery dispute changes the next scene, Mei dialogue, and the notice board
   assert.equal(state.storyFlags['neighbors-after'].success,true);
 });
 test('grocery story remembers when the player leaves the dispute to Mei',()=>{
-  const state=fresh();state.scene='shop';
+  const state=fresh();state.scene='shop';state.day=4;
   const dispute=story.resolveStoryChoice(state,'neighbors',2,.1,.9);
   assert.match(dispute.text,/一個能開口的地方/);
   assert.equal(state.kindness,0);
-  state.day=2;
+  state.day=5;
   assert.match(story.storyEvent(state,'neighbors-after').description,/美玲獨自處理爭執/);
   const board=story.resolveStoryChoice(state,'neighbors-after',2,.1,.9);
   assert.match(board.text,/找到願意寫第一張便條的人/);
   assert.equal(state.storyFlags['neighbors-after'].success,false);
 });
 test('Ning exam and answer have authored success, setback, and personal paths',()=>{
-  const state=fresh();state.scene='school';
+  const state=fresh();state.scene='school';state.day=2;
   const exam=story.resolveStoryChoice(state,'exam',0,.1,.9);
   assert.match(exam.text,/紅字也能告訴我下一步/);
   assert.match(story.npcStoryLine(state,'ning','原本台詞'),/先改一題/);
-  state.day=2;
+  state.day=3;
   assert.match(story.storyEvent(state,'exam-after').description,/錯題當成線索/);
   const answer=story.resolveStoryChoice(state,'exam-after',0,.1,.9);
   assert.match(answer.text,/下一位害怕的人/);
   assert.match(story.npcRememberedReply(state,'ning','上次之後呢？','原本回覆'),/共用筆記/);
-  const setback=fresh();setback.scene='school';
+  const setback=fresh();setback.scene='school';setback.day=2;
   assert.match(story.resolveStoryChoice(setback,'exam',1,.9,.9).text,/怕同學的眼光/);
-  setback.day=2;
+  setback.day=3;
   assert.match(story.storyEvent(setback,'exam-after').description,/沒能看完考卷/);
-  const personal=fresh();personal.scene='school';
+  const personal=fresh();personal.scene='school';personal.day=2;
   story.resolveStoryChoice(personal,'exam',2,.1,.1);
-  personal.day=2;
+  personal.day=3;
   assert.match(story.storyEvent(personal,'exam-after').description,/留給子寧一點空間/);
   assert.match(story.resolveStoryChoice(personal,'exam-after',2,.1,.1).text,/準備好了/);
   assert.equal(personal.kindness,0);
 });
 test('park bench follow-up respects repair, delay, and An choosing maintenance',()=>{
-  const repaired=fresh();repaired.scene='park';
+  const repaired=fresh();repaired.scene='park';repaired.day=3;
   assert.match(story.resolveStoryChoice(repaired,'bench',0,.1,.9).text,/換好鬆動的木板/);
-  repaired.day=2;
+  repaired.day=4;
   assert.match(story.storyEvent(repaired,'bench-after').description,/長椅已經固定好/);
   assert.match(story.resolveStoryChoice(repaired,'bench-after',0,.1,.9).text,/每週巡看長椅/);
   assert.match(story.npcRememberedReply(repaired,'an','上次之後呢？','一般回覆'),/小聚真好/);
-  const delayed=fresh();delayed.scene='park';
+  const delayed=fresh();delayed.scene='park';delayed.day=3;
   assert.match(story.resolveStoryChoice(delayed,'bench',0,.9,.9).text,/木板內側還有裂痕/);
-  delayed.day=2;
+  delayed.day=4;
   assert.match(story.storyEvent(delayed,'bench-after').description,/仍有裂痕/);
   assert.match(story.resolveStoryChoice(delayed,'bench-after',1,.9,.9).text,/沒能在天黑前送到/);
-  const waiting=fresh();waiting.scene='park';
+  const waiting=fresh();waiting.scene='park';waiting.day=3;
   story.resolveStoryChoice(waiting,'bench',2,.1,.1);
-  waiting.day=2;
+  waiting.day=4;
   assert.match(story.storyEvent(waiting,'bench-after').description,/維修人員/);
   assert.match(story.resolveStoryChoice(waiting,'bench-after',2,.1,.1).text,/值日簿留下一句/);
   assert.equal(waiting.kindness,0);
 });
 test('an event is only offered when its owner is present',()=>{
-  const state=fresh();state.scene='school';
+  const state=fresh();state.day=2;state.scene='school';
   assert.equal(story.storyOffer(state,'school',[]),null);
   assert.equal(story.storyOffer(state,'school',['ning']).id,'exam');
 });
@@ -173,15 +174,15 @@ test('all six residents have distinct three-clue memories and the same dialogue 
 });
 test('six life events have authored choices, outcomes, and different next-day premises',()=>{
  const titles=['歸還錢包','遺失筆記','迷路小孩','生日訂單','受傷小鳥','客人失眠'];
- for(const title of titles){const root=Object.values(story.storyDefinitions()).find(event=>event.title===title),state=fresh();state.scene=root.scene;
+ for(const title of titles){const root=Object.values(story.storyDefinitions()).find(event=>event.title===title),state=fresh();state.scene=root.scene;state.day=root.day??1;
   assert.ok(root.outcomes);assert.equal(root.choices.length,3);assert.match(root.description,/。/);
   const first=story.resolveStoryChoice(state,root.id,0,.1,.9);assert.match(first.text,new RegExp(root.outcomes[0][0].slice(0,4)));
   assert.match(story.npcStoryRecap(state,root.owner,'居民').narration,new RegExp(root.outcomes[0][0].slice(0,4)));
   assert.doesNotMatch(story.npcRememberedReply(state,root.owner,'上次之後呢？','原本回覆'),/你當時選擇/);
-  state.day=2;const after=story.storyEvent(state,`${root.id}-after`);assert.ok(after.outcomes);assert.notEqual(after.description,story.storyDefinitions()[`${root.id}-after`].description);
+  const followup=story.storyDefinitions()[root.id+'-after'];state.day=followup.day??state.day+1;const after=story.storyEvent(state,followup.id);assert.ok(after.outcomes);assert.notEqual(after.description,story.storyDefinitions()[`${root.id}-after`].description);
   assert.match(story.resolveStoryChoice(state,after.id,0,.1,.9).text,new RegExp(after.outcomes[0][0].slice(0,4)));
-  const delayed=fresh();delayed.scene=root.scene;assert.match(story.resolveStoryChoice(delayed,root.id,0,.99,.9).text,new RegExp(root.outcomes[0][1].slice(0,4)));delayed.day=2;assert.notEqual(story.storyEvent(delayed,after.id).description,after.description);
-  const personal=fresh();personal.scene=root.scene;assert.match(story.resolveStoryChoice(personal,root.id,2,.1,.9).text,new RegExp(root.outcomes[2][0].slice(0,4)));personal.day=2;assert.notEqual(story.storyEvent(personal,after.id).description,after.description);
+  const delayed=fresh();delayed.scene=root.scene;delayed.day=root.day??1;assert.match(story.resolveStoryChoice(delayed,root.id,0,.99,.9).text,new RegExp(root.outcomes[0][1].slice(0,4)));delayed.day=state.day;assert.notEqual(story.storyEvent(delayed,after.id).description,after.description);
+  const personal=fresh();personal.scene=root.scene;personal.day=root.day??1;assert.match(story.resolveStoryChoice(personal,root.id,2,.1,.9).text,new RegExp(root.outcomes[2][0].slice(0,4)));personal.day=state.day;assert.notEqual(story.storyEvent(personal,after.id).description,after.description);
  }
 });
 test('a propagated action changes the recipient next day and is preserved at the gathering',()=>{
@@ -209,4 +210,42 @@ test('an ordinary event leaves a saved scene trace and exact ending consequence'
  assert.equal(story.sceneEcho(state,'cafe'),null);
  assert.match(context.LUMINA_ENDINGS.endingImpact(state).join(' '),/停止使用烤箱/);
  state.day=2;assert.match(story.storyEvent(state,`${root.id}-after`).description,/還不能用/);
+});
+
+test('limited side stories reject early, late, repeated, and missing-parent resolutions',()=>{
+ const definitions=story.storyDefinitions();
+ const scheduled=Object.values(definitions).filter(event=>Number.isInteger(event.day));
+ assert.equal(scheduled.length,18);
+ for(const event of scheduled){
+  const state=fresh();state.scene=event.scene;
+  if(event.requires)assert.ok(definitions[event.requires].day<event.day);
+  for(let day=1;day<=7;day++){
+   state.day=day;
+   const visible=()=>story.storyCandidates(state,event.scene,[event.owner]).some(item=>item.id===event.id);
+   assert.equal(visible(),!event.requires&&day===event.day,event.title+' day '+day);
+   if(day!==event.day||event.requires)assert.throws(()=>story.resolveStoryChoice(state,event.id,2,.1,.9),/目前無法選擇/);
+  }
+  assert.equal(state.events.length,0);
+  if(event.requires){
+   const parent=definitions[event.requires];
+   state.day=parent.day;
+   story.resolveStoryChoice(state,parent.id,2,.1,.9);
+  }
+  state.day=event.day;
+  assert.equal(story.storyCandidates(state,event.scene,[event.owner]).some(item=>item.id===event.id),true);
+  story.resolveStoryChoice(state,event.id,2,.1,.9);
+  assert.equal(state.storyFlags[event.id].day,event.day);
+  assert.throws(()=>story.resolveStoryChoice(state,event.id,2,.1,.9),/目前無法選擇/);
+ }
+});
+
+test('missing a limited follow-up preserves the earlier outcome and keeps flexible stories available',()=>{
+ const state=fresh();
+ story.resolveStoryChoice(state,'rain',0,.1,.9);
+ state.day=3;
+ const titles=story.storyCandidates(state,'cafe',['hao']).map(event=>event.title);
+ assert.ok(!titles.includes('雨後的回信'));
+ assert.ok(titles.includes('客人失眠'));
+ assert.equal(state.storyFlags.rain.success,true);
+ assert.equal(state.storyFlags['rain-after'],undefined);
 });

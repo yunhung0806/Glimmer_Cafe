@@ -41,6 +41,28 @@ class GeminiDialogueTest(unittest.TestCase):
         self.assertEqual(rejected['offeredChoice'], 0)
         self.assertIsNone(rejected['closeReason'])
 
+    def test_story_progress_needs_player_evidence_and_valid_phase(self):
+        raw = {'reply': '我想接著說。', 'intent': 'talk', 'emotion': 'neutral', 'relevance': 'related',
+               'arcProgress': 'advance', 'arcEvidence': '手機響個不停',
+               'assessment': {'tags': [], 'evidence': '', 'reason': '回應眼下的情境。'}}
+        context = {'topicKind': 'arc', 'arcTurn': 0}
+        self.assertEqual(validate_response(raw, '手機響個不停嗎？', context)['arcProgress'], 'advance')
+        self.assertIsNone(validate_response(raw, '今天好嗎？', context)['arcProgress'])
+        history = [{'role': 'assistant', 'content': '手機響個不停。'}]
+        self.assertIsNone(validate_response(raw, '今天好嗎？', context, history)['arcProgress'])
+        history[0]['role'] = 'user'
+        self.assertEqual(validate_response(raw, '今天好嗎？', context, history)['arcProgress'], 'advance')
+        raw.update({'closeReason': 'goal', 'arcProgress': 'complete'})
+        self.assertIsNone(validate_response(raw, '手機響個不停。', context)['arcProgress'])
+        context['arcTurn'] = 2
+        self.assertEqual(validate_response(raw, '手機響個不停。', context)['arcProgress'], 'complete')
+        raw.update({'offeredChoice': 0, 'arcEvidence': ''})
+        context['choiceCount'] = 3
+        closed = validate_response(raw, '今天先聊到這裡，之後由你自己決定。', context)
+        self.assertEqual(closed['arcProgress'], 'complete')
+        self.assertIsNone(closed['offeredChoice'])
+        self.assertIsNone(validate_response(raw, '手機響個不停。', {'topicKind': 'chat', 'arcTurn': 2})['arcProgress'])
+
     def test_memory_reply_uses_confirmed_story_details(self):
         raw = {'reply': '下午有人會來修好。', 'intent': 'talk', 'emotion': 'neutral',
                'relevance': 'related', 'recallsOutcome': True,

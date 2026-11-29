@@ -110,3 +110,51 @@ test('broken resident records are repaired without losing valid choices',()=>{
  assert.equal(state.arcToday.mei,1);
  assert.equal(api.arcStatus(state,'hao'),'ready');
 });
+
+test('five residents keep two draft rounds and resolve each authored chapter only at the closing choice',()=>{
+ for(const id of ['ning','yu','an','mei','gran'])for(let day=1;day<=7;day++){
+  const {state,api}=setup();
+  for(let earlier=1;earlier<day;earlier++){state.day=earlier;api.resolveArcChoice(state,id,0,0,1)}
+  state.day=day;
+  const before=state.events.length,kindness=state.kindness;
+  const opening=api.residentConversation(state,id);
+  assert.equal(opening.chapter,day);
+  assert.equal(opening.choices.length,3);
+  api.advanceResidentConversation(state,id,1,0);
+  assert.equal(state.events.length,before);
+  assert.equal(state.kindness,kindness);
+  const reloaded=JSON.parse(JSON.stringify(state));api.ensureArc(reloaded);
+  assert.equal(api.residentConversation(reloaded,id).turn,1);
+  api.advanceResidentConversation(reloaded,id,2,1);
+  assert.equal(api.residentConversation(reloaded,id).turn,2);
+  assert.equal(reloaded.events.length,before);
+  const result=api.advanceResidentConversation(reloaded,id,0,2,0,1);
+  assert.equal(result.complete,true);
+  assert.equal(api.arcCount(reloaded,id),day);
+  assert.equal(reloaded.events.length,before+1);
+  assert.equal(reloaded.arcFlags[id][day].turns.length,3);
+  assert.equal(reloaded.arcFlags[id][day].finalIndex,0);
+  assert.equal(reloaded.arcDrafts[id],undefined);
+  assert.throws(()=>api.advanceResidentConversation(reloaded,id,0,2));
+ }
+});
+
+test('each closing choice changes the next spoken reply for all five resident stories',()=>{
+ for(const id of ['ning','yu','an','mei','gran'])for(let day=1;day<7;day++){
+  const replies=[];
+  for(let finalIndex=0;finalIndex<3;finalIndex++){
+   const {state,api}=setup();
+   for(let earlier=1;earlier<day;earlier++){state.day=earlier;api.resolveArcChoice(state,id,0,0,1)}
+   state.day=day;
+   api.advanceResidentConversation(state,id,0,0);
+   api.advanceResidentConversation(state,id,0,1);
+   api.advanceResidentConversation(state,id,finalIndex,2,.999,1);
+   state.day=day+1;
+   api.advanceResidentConversation(state,id,0,0);
+   const reply=api.residentConversation(state,id).history[0].reply;
+   assert.ok(reply.length>30,`${id} day ${day}`);
+   replies.push(reply);
+  }
+  assert.equal(new Set(replies).size,3,`${id} day ${day+1}`);
+ }
+});

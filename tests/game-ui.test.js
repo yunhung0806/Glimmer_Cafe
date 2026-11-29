@@ -40,11 +40,13 @@ test('game boots, shows a story marker, and records an NPC memory through the sc
   assert.equal(ids.has('journal'),false);
   assert.equal(ids.has('principles'),false);
 });
-test('interiors show the saved walker, react to movement, and expose scene changes',()=>{
- const {context,ids}=boot();vm.runInContext("enter('cafe');showGame(true)",context);
- const actor=ids.get('map').children.find(child=>child.className==='player indoor-player');assert.ok(actor);
- const start=vm.runInContext('state.x',context);ids.get('moveRight').onclick();assert.ok(vm.runInContext('state.x',context)>start);
- assert.equal(actor.style.left,`${vm.runInContext('state.x',context)}%`);
+test('indoor scenes use click interactions and ignore movement controls',()=>{
+ const {context,ids,pressKey}=boot();vm.runInContext("enter('cafe');showGame(true)",context);
+ assert.equal(ids.get('map').children.some(child=>child.className==='player indoor-player'),false);
+ const start=vm.runInContext('state.x',context);ids.get('moveRight').onclick();pressKey('d');assert.equal(vm.runInContext('state.x',context),start);
+ assert.equal(ids.get('movePad').hidden,true);assert.equal(ids.get('interact').hidden,true);
+ ids.get('map').children.find(child=>child.dataset.objectId==='window').click();assert.equal(ids.get('speaker').textContent,'玻璃門上的字');
+ vm.runInContext('close()',context);
  vm.runInContext("state.storyFlags['rain-after']={day:2,success:true};render()",context);
  assert.match(ids.get('sceneState').children.map(child=>child.textContent).join(' '),/回信已寄出/);
 });

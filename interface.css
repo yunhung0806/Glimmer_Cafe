@@ -848,13 +848,10 @@ kbd { font: inherit; color: #e5c695; margin-inline-start: 3px; }
   .game-screen #mapFrame #dialog.system.ending-view { padding: 0; }
   .game-screen #mapFrame #dialog.system.ending-view .dialogBody { border-radius: 0; }
 }
-#map:not([data-scene=town]) .indoor-player{display:block;width:clamp(25px,3.4vw,44px);height:clamp(38px,5vw,63px);transform:translate(-50%,-80%);background:url('assets/player.png') center bottom/contain no-repeat;z-index:3;pointer-events:none;animation:none;filter:drop-shadow(2px 5px 3px #152023aa)}
-#map:not([data-scene=town]) .indoor-player:before,#map:not([data-scene=town]) .indoor-player:after{content:none}
-#map:not([data-scene=town]) .indoor-player.walking{animation:indoor-step .22s ease-in-out infinite alternate}
-@keyframes indoor-step{to{margin-top:-3px}}
 .move-pad{display:grid;grid-template-columns:repeat(3,32px);grid-template-rows:repeat(2,30px);gap:2px;align-items:center}
 .move-pad button{padding:1px;min-width:30px;min-height:30px;touch-action:manipulation}
 #moveUp{grid-column:2;grid-row:1}#moveLeft{grid-column:1;grid-row:2}#moveDown{grid-column:2;grid-row:2}#moveRight{grid-column:3;grid-row:2}
+.move-pad[hidden]{display:none!important}
 @media(min-width:901px){.move-pad{display:none}}
 .dialogue-backlog{max-height:18vh;overflow:auto;margin:6px 0;padding:6px 9px;border:1px solid #cba87888;border-radius:8px;color:#e9d8bc}
 .dialogue-backlog[hidden]{display:none}.dialogue-backlog summary{cursor:pointer;font-size:.84rem}

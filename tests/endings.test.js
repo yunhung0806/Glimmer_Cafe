@@ -41,3 +41,17 @@ test('main follow-ups outrank propagated NPC actions in the impact review',()=>{
   assert.match(impact.join(' '),/雨後的回信/);
   assert.ok(impact.filter(line=>line.includes('一起整理錯題')).length<=3);
 });
+test('the gathering mode and earned trust can affect the main ending',()=>{
+ const arcFlags=Object.fromEntries(['hao','ning','yu'].map(id=>[id,{1:{day:1,title:'第一段',choice:'留下',success:false}}]));
+ const prepared={hao:{choice:0,day:3},ning:{choice:0,day:3},yu:{choice:0,day:3},an:{choice:0,day:3}};
+ const publicResult=endings.storyEnding({arcFlags,weekProjects:prepared,gathering:{choice:0,lines:['公開相聚']}});
+ assert.equal(publicResult.id,'friends');
+ const quietResult=endings.storyEnding({npcActionFlags:{'confidence-hao':{day:1},'confidence-ning':{day:1},'confidence-yu':{day:1}},gathering:{choice:1,lines:['安靜相聚']}});
+ assert.equal(quietResult.id,'ripple');
+ assert.equal(endings.storyEnding({npcActionFlags:{'confidence-hao':{day:1}}}).id,'dawn');
+});
+test('a successful park gathering never claims the old bench was repaired',()=>{
+ const result=endings.storyEnding({storyFlags:{bench:{success:false},'bench-after':{success:true}}});
+ assert.equal(result.id,'garden');
+ assert.doesNotMatch(`${result.text}\n${result.epilogues.join('\n')}`,/修好的長椅|修好[的了]長椅/);
+});

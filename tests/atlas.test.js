@@ -27,3 +27,13 @@ test('invalid atlas storage is ignored without changing the current game',()=>{
  storage.set(atlas.key,JSON.stringify([{id:1,title:'bad',choice:'x'},{id:'rain',title:'雨天借傘',choice:'借傘',day:99,success:true}]));
  assert.equal(atlas.read(store).length,1);assert.equal(atlas.read(store)[0].day,7);
 });
+test('the atlas retains more than 500 read branches and distinct observed outcomes',()=>{
+ storage.clear();
+ const earlier=Array.from({length:501},(_,index)=>({id:'rain',title:'雨天借傘',scene:'cafe',owner:'hao',choice:`選擇 ${index}`,outcome:`結果 ${index}`,success:true,day:1,kind:'event'}));
+ storage.set(atlas.key,JSON.stringify(earlier));
+ assert.equal(atlas.read(store).length,501);
+ storage.clear();
+ const first=fresh();story.resolveStoryChoice(first,'rain',0,.1,.9);first.events[0].outcome='第一次的結果';atlas.capture(first,store);
+ const second=fresh();story.resolveStoryChoice(second,'rain',0,.1,.9);second.events[0].outcome='另一次的結果';atlas.capture(second,store);
+ assert.equal(atlas.read(store).filter(entry=>entry.id==='rain').length,2);
+});

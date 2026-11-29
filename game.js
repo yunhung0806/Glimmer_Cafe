@@ -61,7 +61,7 @@ function setMode(mode){$('modeNote').textContent=mode==='AI'?'AI 對話已啟用
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(state));LUMINA_ATLAS.capture(state,localStorage)}catch{}}
 function note(s){state.journal.unshift(`第 ${state.day} 天 · ${s}`);state.journal=state.journal.slice(0,15);save();render()}
 function tick(n=1){state.time=Math.min(21,state.time+n);state.energy=Math.max(0,state.energy-4*n);save()}
-function nextDay(){if(state.day>=7){state.finished=true;state.time=21;state.energy=0;state.ending=LUMINA_ENDINGS.storyEnding(state);note(`七天結束。${state.ending.title}`);showEnding();return}state.day++;state.time=9;state.energy=100;state.scene='cafe';[state.x,state.y]=scenes.cafe.spawn;state.entries=[];state.townReturn=null;note('新的一天開始。');if(state.day===7)note('今晚的微光開放夜，大家會到咖啡館相聚。準備好再點開放夜，仍可先完成今天的談心。');if(state.community>0&&random()<.45){state.money+=5;note('曾受幫助的居民送來咖啡館小禮，回流收入 5 元。')}}
+function nextDay(){if(state.day>=7){state.finished=true;state.time=21;state.energy=0;state.ending=LUMINA_ENDINGS.storyEnding(state);note(`七天結束。${state.ending.title}`);showEnding();return}state.day++;$('storyBoardStatus').textContent='';state.time=9;state.energy=100;state.scene='cafe';[state.x,state.y]=scenes.cafe.spawn;state.entries=[];state.townReturn=null;note('新的一天開始。');if(state.day===7)note('今晚的微光開放夜，大家會到咖啡館相聚。準備好再點開放夜，仍可先完成今天的談心。');if(state.community>0&&random()<.45){state.money+=5;note('曾受幫助的居民送來咖啡館小禮，回流收入 5 元。')}}
 function showEnding(){if(!state.ending?.impact||!Array.isArray(state.ending.impact)||!Array.isArray(state.ending.epilogues))state.ending=LUMINA_ENDINGS.storyEnding(state);const ending=state.ending;openSystem(`結局・${ending.title}`,`${ending.text}\n\n你留下的改變：\n${ending.impact.join('\n')}\n\n${ending.epilogues.join('\n')}\n本週：善意 ${state.kindness} 次、居民互助 ${state.community} 次、記憶線索 ${state.memoryClues.length} 片、製作咖啡 ${state.coffeeServed||0} 杯。`,true);const restart=document.createElement('button');restart.id='endingRestart';restart.type='button';restart.className='primary-action';restart.textContent='重新開始';restart.onclick=restartGame;$('conversation').append(restart)}
 function captureFocus(){const active=document.activeElement;if(active&&active!==document.body&&!returnFocus)returnFocus=active}
 function setModal(on){const list=document.querySelectorAll?.('header, .controls, aside, #map, #showWorldMap');if(list?.forEach)list.forEach(el=>{el.inert=on})}
@@ -234,7 +234,7 @@ function renderOverview(){
  $('overviewLocation').textContent=`你的位置 · ${scenes[state.scene].name}`;
 }
 function renderProgress(){
- const atlasEntries=LUMINA_ATLAS.read(localStorage),key=[state.day,state.finished,state.energy,state.money,state.stock,JSON.stringify(state.arcFlags),JSON.stringify(state.arcDrafts),JSON.stringify(state.storyFlags),JSON.stringify(state.npcTrust),JSON.stringify(state.npcActionFlags),JSON.stringify(state.weekProjects),!!state.gathering,atlasEntries.length].join(',');
+ const atlasEntries=LUMINA_ATLAS.read(localStorage),filter=$('atlasFilter').value||'all',key=[state.day,state.scene,state.finished,state.energy,state.money,state.stock,JSON.stringify(state.arcFlags),JSON.stringify(state.arcDrafts),JSON.stringify(state.storyFlags),JSON.stringify(state.storyOffer),JSON.stringify(state.npcTrust),JSON.stringify(state.npcActionFlags),JSON.stringify(state.weekProjects),!!state.gathering,atlasEntries.length,filter].join(',');
  if(key===lastProgressKey)return;
  lastProgressKey=key;
  const completed=state.finished?7:state.day-1;
@@ -252,9 +252,25 @@ function renderProgress(){
  const residentPlan=$('residentPlan');residentPlan.replaceChildren();
  for(const id of ['hao','ning','yu','an','mei','gran']){const count=LUMINA_ARCS.arcCount(state,id),status=LUMINA_ARCS.arcStatus(state,id),line=document.createElement('p');line.textContent=`${people[id].name} · ${scenes[schedule[id]].name} · ${count} / 7 段 · ${status==='ready'?(state.arcDrafts[id]?`接續第 ${state.arcDrafts[id].choices.length+1} 輪`:'今天可談'):status==='done-today'?'今天已談':'稍後再談'} · 信任 ${state.npcTrust[id]||0}`;residentPlan.append(line)}
  const pending=Object.values(LUMINA_STORY.storyDefinitions()).filter(def=>def.after&&state.storyFlags?.[def.requires]&&!state.storyFlags?.[def.id]&&state.day>state.storyFlags[def.requires].day),pendingLine=document.createElement('p');pendingLine.textContent=pending.length?`待接續的事件：${pending.map(def=>`${def.title}（${scenes[def.scene].name}）`).join('、')}`:'目前沒有待接續的場景事件。';residentPlan.append(pendingLine);
- const atlas=LUMINA_ATLAS.progress(atlasEntries);$('atlasCount').textContent=`${atlas.seen} / ${atlas.total} 事件`;const atlasBox=$('storyAtlas');atlasBox.replaceChildren();
- if(!atlasEntries.length){const empty=document.createElement('p');empty.textContent='完成場景事件、居民故事或心事對話後，分支會記在這裡。';atlasBox.append(empty)}
- else for(const [scene,title] of [['town','小鎮'],['cafe','咖啡館'],['school','學校'],['bakery','麵包店'],['shop','雜貨店'],['park','公園'],['','居民故事與心事']]){const items=atlasEntries.filter(entry=>entry.scene===scene);if(!items.length)continue;const group=document.createElement('details'),summary=document.createElement('summary');summary.textContent=`${title} · ${items.length} 個已讀選擇`;group.append(summary);for(const entry of items){const line=document.createElement('p');line.textContent=`${entry.title}（第 ${entry.day} 天）\n你選擇「${entry.choice}」。${entry.outcome||'這段結果留在當時的存檔。'}`;group.append(line)}atlasBox.append(group)}
+ const weekMap=$('storyWeekMap');weekMap.replaceChildren();for(let day=1;day<=7;day++){const places=residentSchedule(day),line=document.createElement('p');line.textContent=`第 ${day} 天${day===state.day?' · 今天':''}：${Object.entries(places).map(([id,scene])=>`${people[id].name}在${scenes[scene].name}`).join('、')}`;weekMap.append(line)}
+ const definitions=LUMINA_STORY.storyDefinitions(),board=$('storyBoard'),openBoard=[...board.children].map(group=>group.open);board.replaceChildren();
+ for(const [sceneIndex,scene] of ['town','cafe','school','bakery','shop','park'].entries()){
+  const present=Object.keys(schedule).filter(id=>schedule[id]===scene),candidates=state.finished?[]:LUMINA_STORY.storyCandidates(state,scene,present),group=document.createElement('details'),summary=document.createElement('summary');
+  group.open=!!openBoard[sceneIndex];
+  summary.textContent=`${scenes[scene].name} · ${candidates.length} 件今日可追的事${state.scene===scene?'（目前所在地）':''}`;group.append(summary);
+  if(!candidates.length){const line=document.createElement('p');line.textContent=LUMINA_STORY.storyChoiceToday(state,scene)?'今天已完成一件場景事件。':'今天沒有可遇見的事件。';group.append(line)}
+  for(const event of candidates){
+   const row=document.createElement('div'),button=document.createElement('button'),selected=state.storyOffer?.[`${state.day}-${scene}`]===event.id,follow=definitions[`${event.id}-after`];
+   row.className='story-board-row';button.type='button';button.textContent=`${selected?'正在追蹤 · ':'追蹤 · '}${event.title}${event.after?'（後續）':follow?` → 隔天可接「${follow.title}」`:''}`;button.disabled=selected;
+   button.onclick=()=>{try{LUMINA_STORY.selectStoryOffer(state,scene,event.id,present);$('storyBoardStatus').textContent=`已追蹤「${event.title}」。前往${scenes[scene].name}與事件標記互動。`;save();render()}catch(error){$('storyBoardStatus').textContent=error.message||'這件事暫時無法追蹤'}};
+   row.append(button);group.append(row)
+  }
+  board.append(group)
+ }
+ const atlas=LUMINA_ATLAS.progress(atlasEntries),visible=atlasEntries.filter(entry=>filter==='all'||entry.scene===filter||entry.owner===filter),visibleDefinitions=Object.values(definitions).filter(event=>filter==='all'||event.scene===filter||event.owner===filter),seenHere=new Set(visible.filter(entry=>entry.kind==='event').map(entry=>entry.id)).size;
+ $('atlasCount').textContent=`${atlas.seen} / ${atlas.total} 事件`;const atlasBox=$('storyAtlas'),openAtlas=new Set([...atlasBox.children].filter(group=>group.open).map(group=>group.dataset?.scene));atlasBox.replaceChildren();const visibleCount=document.createElement('p');visibleCount.textContent=`目前顯示 ${visible.length} 個已讀選擇；此範圍已讀 ${seenHere} / ${visibleDefinitions.length} 件場景事件；全圖鑑共 ${atlas.branches} 個分支。`;atlasBox.append(visibleCount);
+ if(!visible.length){const empty=document.createElement('p');empty.textContent=atlasEntries.length?'這個篩選條件還沒有已讀分支。':'完成場景事件、居民故事或心事對話後，分支會記在這裡。';atlasBox.append(empty)}
+ else for(const [scene,title] of [['town','小鎮'],['cafe','咖啡館'],['school','學校'],['bakery','麵包店'],['shop','雜貨店'],['park','公園'],['','居民故事與心事']]){const items=visible.filter(entry=>entry.scene===scene);if(!items.length)continue;const group=document.createElement('details'),summary=document.createElement('summary');group.dataset.scene=scene;group.open=openAtlas.has(scene);summary.textContent=`${title} · ${items.length} 個已讀選擇`;group.append(summary);for(const entry of items){const line=document.createElement('p');line.textContent=`${entry.title}（第 ${entry.day} 天）\n你選擇「${entry.choice}」。${entry.outcome||'這段結果留在當時的存檔。'}`;group.append(line)}atlasBox.append(group)}
  if($('questObjective').textContent!==objective)$('questObjective').textContent=objective;
 }
 function renderNetwork(){const key=state.links.map(l=>`${l.from}>${l.to}:${l.id}`).join('|');if(key===lastNetworkKey)return;lastNetworkKey=key;$('linkCount').textContent=`${state.links.length} 條`;const svg=$('network'),ns='http://www.w3.org/2000/svg',ids=['player',...Object.keys(people)],pos=Object.fromEntries(ids.map((id,i)=>id==='player'?[id,[140,90]]:[id,[140+105*Math.cos((i-1)*Math.PI/3),89+65*Math.sin((i-1)*Math.PI/3)]]));svg.replaceChildren();for(const l of state.links){if(!pos[l.from]||!pos[l.to])continue;const line=document.createElementNS(ns,'line');for(const [k,v] of Object.entries({x1:pos[l.from][0],y1:pos[l.from][1],x2:pos[l.to][0],y2:pos[l.to][1]}))line.setAttribute(k,v);svg.append(line)}for(const id of ids){const [x,y]=pos[id],active=state.links.some(l=>l.from===id||l.to===id);const c=document.createElementNS(ns,'circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',14);if(active)c.setAttribute('class','active');svg.append(c);const t=document.createElementNS(ns,'text');t.setAttribute('x',x);t.setAttribute('y',y+26);t.textContent=id==='player'?'你':people[id].name;svg.append(t)}}
@@ -287,6 +303,7 @@ function openChoiceEvent(id){
   button.onclick=()=>{
    try{
     const result=LUMINA_STORY.resolveStoryChoice(state,id,index);
+    $('storyBoardStatus').textContent='';
     panel.remove();$('speech').textContent=result.text;
     if(isRainStory||isShopStory||isSchoolStory||isParkStory){
      $('dialog').dataset.emotion=result.success?'happy':result.principles.length?'sad':'neutral';
@@ -636,6 +653,7 @@ function restartGame(){
  if(talking&&!endingOpen)return;
  if(!confirm('確定重新開始七天故事？目前進度與結局會被覆蓋。'))return;
  state=fresh();LUMINA_ARCS.ensureArc(state);LUMINA_WEEK.ensureWeek(state);
+ $('storyBoardStatus').textContent='';
  keys.clear();history=[];busy=false;endingOpen=false;returnFocus=null;walkingFrame=-1;stride=0;facing='down';lastFrame=0;
  lastMapKey='';lastNetworkKey=null;lastProgressKey='';lastMinimapKey='';
  for(const id of ['inventory','worldMap'])if($(id).open)$(id).close();
@@ -643,6 +661,9 @@ function restartGame(){
 }
 $('menuRestart').onclick=restartGame;
 $('clearAtlas').onclick=()=>{if(!confirm('清除歷次已讀紀錄？目前這週已完成的故事仍會保留。'))return;LUMINA_ATLAS.clearHistory(state,localStorage);lastProgressKey='';renderProgress()};
+$('atlasFilter').onchange=()=>{lastProgressKey='';renderProgress()};
+$('exportSave').onclick=()=>{try{save();const data=LUMINA_SAVE_TOOLS.createBackup(state,LUMINA_ATLAS.read(localStorage)),url=URL.createObjectURL(new Blob([data],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download=`lumina-cafe-day-${state.day}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('backupStatus').textContent='備份檔已下載。'}catch(error){$('backupStatus').textContent=`無法下載備份：${error.message||'請稍後再試'}`}};
+$('importSave').onchange=async event=>{const file=event.target.files?.[0];if(!file)return;try{if(file.size>8_000_000)throw Error('備份檔超過大小限制');const bundle=LUMINA_SAVE_TOOLS.readBackup(await file.text()),summary=LUMINA_SAVE_TOOLS.backupSummary(bundle);$('backupStatus').textContent=`檔案內容：${summary}`;if(!confirm(`匯入這份備份？\n${summary}\n目前七日進度與圖鑑會被覆蓋。`))return;const oldSave=localStorage.getItem(SAVE),oldAtlas=localStorage.getItem(LUMINA_ATLAS.key);try{localStorage.setItem(SAVE,JSON.stringify(bundle.game));localStorage.setItem(LUMINA_ATLAS.key,JSON.stringify(bundle.atlas))}catch(error){if(oldSave===null)localStorage.removeItem?.(SAVE);else localStorage.setItem(SAVE,oldSave);if(oldAtlas===null)localStorage.removeItem?.(LUMINA_ATLAS.key);else localStorage.setItem(LUMINA_ATLAS.key,oldAtlas);throw error}$('backupStatus').textContent='備份已匯入，正在重新載入遊戲。';location.reload()}catch(error){$('backupStatus').textContent=`無法匯入：${error.message||'資料不完整'}`}finally{event.target.value=''}};
 $('startGame').onclick=()=>showGame(true);
 $('backToMenu').onclick=()=>showGame(false);
 $('showGuide').onclick=()=>$('howToPlay').showModal();

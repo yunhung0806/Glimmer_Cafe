@@ -50,7 +50,8 @@ STATIC = {'/': 'index.html', '/index.html': 'index.html', '/game.js': 'game.js',
           '/src/tilemap.js': 'src/tilemap.js', '/src/world.js': 'src/world.js',
     '/src/story.js': 'src/story.js', '/src/life-events.js': 'src/life-events.js', '/src/arcs.js': 'src/arcs.js', '/src/week.js': 'src/week.js', '/src/npc-actions.js': 'src/npc-actions.js',
           '/src/diagnostics.js': 'src/diagnostics.js', '/src/offline.js': 'src/offline.js',
-          '/src/endings.js': 'src/endings.js', '/src/atlas.js': 'src/atlas.js'}
+          '/src/endings.js': 'src/endings.js', '/src/atlas.js': 'src/atlas.js',
+          '/src/save-tools.js': 'src/save-tools.js'}
 MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
         '.css': 'text/css; charset=utf-8', '.png': 'image/png'}
 ASSET_PATTERN = re.compile(r'^/assets/[\w.-]+\.png$')

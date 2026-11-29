@@ -50,6 +50,8 @@ function gatheringLines(state,choice=state.gathering?.choice??0){
  if(state.storyFlags?.['bench-after']?.success)lines.push('陳安在門邊邀大家下次去公園坐坐。');
  if(state.storyFlags?.['neighbors-after']?.success)lines.push('美玲帶來留言板上的便條，把尚待回應的需要留在桌角。');
  for(const [id,name] of [['hao','許浩'],['ning','子寧'],['yu','雨柔'],['an','陳安'],['mei','美玲'],['gran','周奶奶']]){const ripple=globalThis.LUMINA_STORY?.townRippleLine(state,id);if(ripple)lines.push(`${name}：${ripple}`)}
+ const ordinaryTitles=new Set(Object.entries(globalThis.LUMINA_STORY?.storyDefinitions()||{}).filter(([id])=>id.startsWith('life-')).map(([,event])=>event.title));
+ for(const [id,name] of [['hao','許浩'],['ning','子寧'],['yu','雨柔'],['an','陳安'],['mei','美玲'],['gran','周奶奶']]){const recent=(state.events||[]).filter(event=>event.owner===id&&ordinaryTitles.has(event.title)&&event.outcome).sort((a,b)=>b.day-a.day).at(0);if(recent)lines.push(`${name}想起「${recent.title}」：${recent.outcome}`)}
  for(const [id,name] of [['hao','許浩'],['ning','子寧'],['yu','雨柔'],['an','陳安'],['mei','美玲'],['gran','周奶奶']]){const bridge=Object.values(state.arcFlags?.[id]||{}).filter(record=>record?.crossImpact).sort((a,b)=>b.day-a.day)[0];if(bridge)lines.push(`${name}延續街坊的幫助：${bridge.crossImpact}`)}
  for(const [id,name] of [['hao','許浩'],['ning','子寧'],['yu','雨柔'],['an','陳安'],['mei','美玲'],['gran','周奶奶']]){if(state.npcActionFlags?.[`confidence-${id}`])lines.push(`${name}：${LUMINA_NPC_ACTIONS.confidences[id].gathering}`)}
  if(state.memoryClues?.length>=6)lines.push('你記得那些被允許聽見的往事，沒有把別人的秘密當成聚會的話題。');

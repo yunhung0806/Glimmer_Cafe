@@ -193,6 +193,31 @@ test('a missed day resumes the next chapter and preserves the preceding branch',
  assert.match(vm.runInContext("LUMINA_ARCS.arcFor(state,'hao').text",context),/沒能空出完整夜晚/);
 });
 
+test('the park, grocery, and street residents have saved seven-day dialogue entries',()=>{
+ const storage=new Map(),{context,ids,elements}=boot({storage});
+ vm.runInContext('globalThis.LUMINA_RANDOM=()=>0',context);
+ for(const id of ['an','mei','gran']){
+  vm.runInContext(`state.scene=residentSchedule(state.day)['${id}'];openPerson('${id}')`,context);
+  const entry=elements.filter(e=>e.id==='dialogChoices').at(-1).children.find(button=>button.dataset.arc===id);
+  assert.ok(entry,id);
+  entry.onclick();
+  const options=elements.filter(e=>e.id==='eventChoices').at(-1).children;
+  assert.equal(options.length,3);
+  options[0].onclick();
+  assert.equal(vm.runInContext(`LUMINA_ARCS.arcCount(state,'${id}')`,context),1);
+  assert.equal(vm.runInContext(`LUMINA_ARCS.arcStatus(state,'${id}')`,context),'done-today');
+  vm.runInContext('close()',context);
+ }
+ assert.equal(JSON.parse(storage.get('lumina-cafe-v2')).arcFlags.gran[1].day,1);
+ vm.runInContext("nextDay();state.scene='park';openPerson('an')",context);
+ assert.match(ids.get('speech').textContent,/鬆動的木板/);
+ assert.match(vm.runInContext("LUMINA_ARCS.arcFor(state,'an').text",context),/先安全，再談好看/);
+ const loaded=boot({storage});
+ assert.equal(vm.runInContext("LUMINA_ARCS.arcCount(state,'mei')",loaded.context),1);
+ assert.equal(vm.runInContext("LUMINA_ARCS.arcStatus(state,'mei')",loaded.context),'ready');
+ assert.ok(vm.runInContext("LUMINA_ENDINGS.storyEnding(state).epilogues.some(line=>line.includes('周奶奶'))",loaded.context));
+});
+
 test('old and damaged saves load story defaults and project costs cannot be bypassed',()=>{
  const storage=new Map([['lumina-cafe-v2',JSON.stringify({day:3,scene:'cafe',arcFlags:{hao:{1:null}},arcToday:{hao:3},weekProjects:{hao:{choice:99,day:3}},gathering:{day:7,choice:0}})]]);
  const {context}=boot({storage});

@@ -274,7 +274,7 @@ function ensureArc(state){
  if(!state.arcToday||typeof state.arcToday!=='object'||Array.isArray(state.arcToday))state.arcToday={};
  for(const id of Object.keys(ARC_DEFINITIONS)){
   const raw=state.arcFlags[id];
-  state.arcFlags[id]=Object.fromEntries(Object.entries(raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{}).filter(([day,record])=>Number.isInteger(Number(day))&&Number(day)>=1&&Number(day)<=7&&Number(day)<=state.day&&record&&typeof record==='object'&&typeof record.title==='string'&&typeof record.choice==='string'));
+  state.arcFlags[id]=Object.fromEntries(Object.entries(raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{}).filter(([day,record])=>Number.isInteger(Number(day))&&Number(day)>=1&&Number(day)<=7&&Number(day)<=state.day&&record&&typeof record==='object'&&!Array.isArray(record)&&record.day===Number(day)&&typeof record.title==='string'&&typeof record.choice==='string'&&typeof record.success==='boolean'));
   const days=Object.keys(state.arcFlags[id]).map(Number);
   state.arcToday[id]=days.length?Math.max(...days):0;
  }
@@ -286,7 +286,7 @@ function ensureArc(state){
 function arcFlag(state,id,day){return Object.values(ensureArc(state).arcFlags[id]||{}).sort((a,b)=>a.day-b.day)[day-1]}
 function arcCount(state,id){return Object.keys(ensureArc(state).arcFlags[id]||{}).length}
 function arcLuck(state){const origins=new Set((state.links||[]).filter(link=>link?.from==='player'&&link.to!=='player'&&link.origin).map(link=>link.origin));return Math.min(.22,origins.size*.025)}
-function arcStatus(state,id){ensureArc(state);const def=ARC_DEFINITIONS[id];if(!def)return 'none';const done=arcCount(state,id);if(done>=7)return 'complete';if(state.day<def.chapters[done].day)return 'locked';if(state.arcToday[id]===state.day)return 'done-today';return 'ready'}
+function arcStatus(state,id){ensureArc(state);const def=ARC_DEFINITIONS[id];if(!def)return 'none';const done=arcCount(state,id);if(state.finished||done>=7)return 'complete';if(state.arcToday[id]===state.day)return 'done-today';if(state.day<def.chapters[done].day)return 'locked';return 'ready'}
 function arcFor(state,id){
  if(arcStatus(state,id)!=='ready')return null;
  const def=ARC_DEFINITIONS[id],index=arcCount(state,id),chapter=def.chapters[index];
@@ -295,12 +295,14 @@ function arcFor(state,id){
  if(id==='hao'&&index===6)choices[0].label='和他確認下次願不願再來，留一張可以改期的約定卡';
  let text=typeof chapter.text==='function'?chapter.text(state):chapter.text;
  const previous=arcFlag(state,id,index);
- if(previous&&['ning','yu'].includes(id))text=`上次你選擇「${previous.choice}」。${previous.success?'她把那次小小的進展記了下來。':'事情沒有立刻改變，她仍在找自己願意踏出的下一步。'}\n\n${text}`;
+ if(previous)text=`${arcLead(state,id)}\n\n${text}`;
  const project=state.weekProjects?.[id];
  if(project&&globalThis.LUMINA_WEEK&&index>=4)text+=`\n\n${LUMINA_WEEK.projects[id].choices[project.choice].display}${id==='hao'?'他':'她'}仍知道第七天可以選擇帶什麼來。`;
  return {...chapter,choices,text,theme:def.theme};
 }
 function arcPrompt(state,id){const status=arcStatus(state,id);if(status==='ready')return `${id==='hao'&&state.arcDrafts.hao?'接著聊':'聊聊這幾天'}：${arcFor(state,id).title}`;if(status==='done-today')return '今天的故事先放在心上';if(status==='complete')return '回望這七天';return '過幾天再聊這段'}
+function arcLatest(state,id,beforeDay=8){return Object.values(ensureArc(state).arcFlags[id]||{}).filter(record=>record.day<beforeDay).sort((a,b)=>b.day-a.day)[0]||null}
+function arcLead(state,id,beforeDay=state.day){const record=arcLatest(state,id,beforeDay);return record?`上次談到「${record.title}」時，你選擇「${record.choice}」。${record.text||'這段談話仍留在彼此心裡。'}`:''}
 function arcRecap(state,id){ensureArc(state);const records=Object.values(state.arcFlags[id]||{}).sort((a,b)=>a.day-b.day);if(!records.length)return '這段故事還沒開始。';return records.map(record=>`第 ${record.day} 天「${record.title}」\n${Array.isArray(record.turns)?record.turns.filter(t=>t&&typeof t.choice==='string'&&typeof t.reply==='string').map(t=>`你：${t.choice}\n${t.reply}`).join('\n\n'):`你選擇「${record.choice}」。${record.text||''}`}\n${record.success?'事情有了進展。':'還留著下一步。'}`).join('\n\n')}
 function resolveArcChoice(state,id,index,roll=arcDice(),propagationRoll=arcDice()){
  ensureArc(state);const def=ARC_DEFINITIONS[id],chapter=arcFor(state,id),option=chapter?.choices[index];if(state.finished||!def||!chapter||!option)throw Error('這段故事目前無法選擇');if(state.arcToday[id]===state.day)throw Error('今天已經聊過這段故事');
@@ -310,7 +312,7 @@ function commitArcChoice(state,id,chapter,option,roll,propagationRoll){
  const def=ARC_DEFINITIONS[id];
  const kind=option.good&&option.principles.length>0,odds=typeof chapter.odds==='function'?chapter.odds(state,arcLuck(state)):chapter.odds??.8,success=option.good&&roll<odds,eventId=`event-${++state.eventSerial}`;
  state.arcToday[id]=state.day;state.arcFlags[id][state.day]={day:state.day,title:chapter.title,choice:option.label,success,kind,principles:[...option.principles],theme:def.theme,text:success?option.warm:option.rough};
- state.events.push({id:eventId,title:chapter.title,day:state.day,scene:state.scene,choice:option.label,success,parent:null,owner:id,kind,arc:true});
+ state.events.push({id:eventId,title:chapter.title,day:state.day,scene:state.scene,choice:option.label,success,parent:null,owner:id,kind,arc:true,arcOutcome:success?option.warm:option.rough});
  state.npcMemory[id]??=[];state.npcMemory[id].push({eventId,title:chapter.title,day:state.day,choice:option.label,success,kind,arc:true});
  if(kind){state.kindness=(state.kindness||0)+1;state.principles=[...new Set([...(state.principles||[]),...option.principles])];state.links.push({from:'player',to:id,action:chapter.title,origin:eventId,id:eventId});if(success&&propagationRoll<.35){const others=Object.keys(ARC_DEFINITIONS).filter(other=>other!==id),to=others[(state.day+state.eventSerial)%others.length],nextId=`event-${++state.eventSerial}`;state.links.push({from:id,to,action:`${chapter.title}後主動分享`,origin:eventId,id:nextId});state.events.push({id:nextId,title:'居民傳遞善意',day:state.day,scene:state.scene,success:true,parent:eventId,arc:true});state.community=(state.community||0)+1}}
  delete state.arcDrafts[id];
@@ -337,4 +339,4 @@ function advanceHaoConversation(state,index,expectedTurn,roll,propagationRoll){
  state.npcMemory.hao.find(memory=>memory.eventId===result.eventId).choice=choice;
  return {...result,complete:true,turns};
 }
-window.LUMINA_ARCS={definitions:ARC_DEFINITIONS,ensureArc,arcFlag,arcCount,arcLuck,arcStatus,arcFor,arcPrompt,arcRecap,resolveArcChoice,haoConversation,advanceHaoConversation};
+window.LUMINA_ARCS={definitions:ARC_DEFINITIONS,ensureArc,arcFlag,arcCount,arcLuck,arcStatus,arcFor,arcPrompt,arcLatest,arcLead,arcRecap,resolveArcChoice,haoConversation,advanceHaoConversation};

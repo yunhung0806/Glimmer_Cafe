@@ -295,7 +295,7 @@ function openChoiceEvent(id){
  }
  $('conversation').after(panel);
 }
-function openPerson(id){captureFocus();$('eventChoices')?.remove();$('dialogChoices')?.remove();$('cafeChoices')?.remove();$('shopChoices')?.remove();$('schoolChoices')?.remove();$('parkChoices')?.remove();shopMenuOpen=false;talking=id;history=[];const p=people[id];$('dialog').classList.remove('system');clearDialogSceneClasses();$('speaker').textContent=p.name;$('speakerRole').textContent=p.role;const lastTalk=state.npcTalk[id]?.at(-1);$('speech').textContent=LUMINA_STORY.npcStoryLine(state,id,p.line)+(lastTalk?`\n我也記得你上次說：「${String(lastTalk.input||'').slice(0,35)}」。`:'');$('conversation').replaceChildren();$('talkForm').classList.remove('hidden');$('dialogHelp').textContent='選擇一句話或輸入文字 · Esc 離開';$('dialog').classList.remove('hidden');$('dialog').dataset.emotion='neutral';const choices=document.createElement('div');choices.id='dialogChoices';for(const prompt of LUMINA_NPC_ACTIONS.npcActionPrompts(state,id)){const button=document.createElement('button');button.type='button';button.textContent=prompt.label;button.onclick=()=>speak(prompt.label,prompt.id);choices.append(button)}if(['hao','ning','yu'].includes(id)&&(id!=='hao'||LUMINA_ARCS.arcStatus(state,id)==='ready')){
+function openPerson(id){captureFocus();$('eventChoices')?.remove();$('dialogChoices')?.remove();$('cafeChoices')?.remove();$('shopChoices')?.remove();$('schoolChoices')?.remove();$('parkChoices')?.remove();shopMenuOpen=false;talking=id;history=[];const p=people[id];$('dialog').classList.remove('system');clearDialogSceneClasses();$('speaker').textContent=p.name;$('speakerRole').textContent=p.role;const lastTalk=state.npcTalk[id]?.at(-1);$('speech').textContent=LUMINA_STORY.npcStoryLine(state,id,p.line)+(lastTalk?`\n我也記得你上次說：「${String(lastTalk.input||'').slice(0,35)}」。`:'');const previous=LUMINA_ARCS.arcLatest(state,id,state.day+1);if(previous)$('speech').textContent+=`\n\n${previous.day===state.day?'剛才':'上次'}談到「${previous.title}」時，你選擇「${previous.choice}」。${previous.text||'這段談話仍留在彼此心裡。'}`;$('conversation').replaceChildren();$('talkForm').classList.remove('hidden');$('dialogHelp').textContent='選擇一句話或輸入文字 · Esc 離開';$('dialog').classList.remove('hidden');$('dialog').dataset.emotion='neutral';const choices=document.createElement('div');choices.id='dialogChoices';for(const prompt of LUMINA_NPC_ACTIONS.npcActionPrompts(state,id)){const button=document.createElement('button');button.type='button';button.textContent=prompt.label;button.onclick=()=>speak(prompt.label,prompt.id);choices.append(button)}if(LUMINA_ARCS.definitions[id]&&(id!=='hao'||LUMINA_ARCS.arcStatus(state,id)==='ready')){
  const status=LUMINA_ARCS.arcStatus(state,id),button=document.createElement('button');
  button.type='button';button.textContent=(id==='hao'?'主線談心 · ':'七日故事 · ')+LUMINA_ARCS.arcPrompt(state,id);
  button.disabled=status==='locked';button.onclick=()=>openResidentArc(id);button.dataset.arc=id;choices.append(button);
@@ -334,7 +334,7 @@ function openHaoConversation(){
  });
 }
 function openResidentArc(id){
- if(state.finished||!['hao','ning','yu'].includes(id)||residentSchedule(state.day)[id]!==state.scene)return;
+ if(state.finished||!LUMINA_ARCS.definitions[id]||residentSchedule(state.day)[id]!==state.scene)return;
  const chapter=LUMINA_ARCS.arcFor(state,id),count=LUMINA_ARCS.arcCount(state,id);
  if(!chapter){openSystem(`${people[id].name} · 故事回顧`,LUMINA_ARCS.arcRecap(state,id));return}
  if(id==='hao'){openHaoConversation();return}

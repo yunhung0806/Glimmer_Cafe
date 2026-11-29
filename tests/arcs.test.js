@@ -72,3 +72,41 @@ test('invalid drafts and stale round submissions cannot skip dialogue or complet
  assert.throws(()=>api.advanceHaoConversation(state,0,1));
  assert.equal(api.arcCount(state,'hao'),0);
 });
+
+test('all six residents have seven authored chapters and initialized records',()=>{
+ const {state,api}=setup();
+ assert.equal(Object.keys(api.definitions).length,6);
+ for(const [id,definition] of Object.entries(api.definitions)){
+  assert.equal(definition.chapters.length,7,id);
+  assert.ok(state.arcFlags[id]);
+  assert.equal(api.arcStatus(state,id),'ready');
+  assert.ok(definition.chapters.every(chapter=>chapter.choices.length===3));
+ }
+});
+
+test('saved choices change the following dialogue and cannot be chosen twice',()=>{
+ const {state,api}=setup();
+ const result=api.resolveArcChoice(state,'an',0,0,1);
+ assert.equal(state.arcFlags.an[1].text,result.text);
+ assert.equal(state.events[0].arcOutcome,result.text);
+ assert.equal(api.arcStatus(state,'an'),'done-today');
+ assert.throws(()=>api.resolveArcChoice(state,'an',1,0,1));
+ state.day=2;
+ assert.match(api.arcLead(state,'an'),/鬆動的木板/);
+ assert.match(api.arcFor(state,'an').text,/先安全，再談好看/);
+ const reloaded=JSON.parse(JSON.stringify(state));
+ api.ensureArc(reloaded);
+ assert.equal(api.arcLatest(reloaded,'an').choice,state.arcFlags.an[1].choice);
+});
+
+test('broken resident records are repaired without losing valid choices',()=>{
+ const {state,api}=setup();
+ api.resolveArcChoice(state,'mei',0,0,1);
+ state.arcFlags.hao=[];
+ state.arcFlags.mei[2]={day:2,title:'虛構章節',choice:'虛構選項',success:'yes'};
+ state.arcToday.mei=7;
+ api.ensureArc(state);
+ assert.equal(state.arcFlags.mei[2],undefined);
+ assert.equal(state.arcToday.mei,1);
+ assert.equal(api.arcStatus(state,'hao'),'ready');
+});

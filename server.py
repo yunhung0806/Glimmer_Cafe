@@ -48,9 +48,10 @@ ROLES = {
 STATIC = {'/': 'index.html', '/index.html': 'index.html', '/game.js': 'game.js',
           '/style.css': 'style.css', '/interface.css': 'interface.css',
           '/src/tilemap.js': 'src/tilemap.js', '/src/world.js': 'src/world.js',
-    '/src/story.js': 'src/story.js', '/src/arcs.js': 'src/arcs.js', '/src/week.js': 'src/week.js', '/src/npc-actions.js': 'src/npc-actions.js',
+    '/src/story.js': 'src/story.js', '/src/life-events.js': 'src/life-events.js', '/src/arcs.js': 'src/arcs.js', '/src/week.js': 'src/week.js', '/src/npc-actions.js': 'src/npc-actions.js',
           '/src/diagnostics.js': 'src/diagnostics.js', '/src/offline.js': 'src/offline.js',
-          '/src/endings.js': 'src/endings.js'}
+          '/src/endings.js': 'src/endings.js', '/src/atlas.js': 'src/atlas.js',
+          '/src/save-tools.js': 'src/save-tools.js'}
 MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
         '.css': 'text/css; charset=utf-8', '.png': 'image/png'}
 ASSET_PATTERN = re.compile(r'^/assets/[\w.-]+\.png$')
@@ -110,12 +111,13 @@ def dialogue(data):
         history = []
     history = [h for h in history[-8:] if isinstance(h, dict)
                and h.get('role') in ('user', 'assistant') and isinstance(h.get('content'), str)]
-    messages = [{'role': 'system', 'content': f'你是《微光咖啡館》的 {person}。背景：{ROLES[person]}。以繁體中文自然回應，最多80字。判斷玩家自由行動是否合理。只輸出 JSON: {{"reply":字串,"intent":"help|talk|memory|harm|none","emotion":"neutral|happy|sad|angry|surprised"}}。不可修改資源、規則或宣稱行動已成功。記憶探索須玩家明確詢問且角色自願。'}]
+    messages = [{'role': 'system', 'content': f'你是《微光咖啡館》的 {person}。背景：{ROLES[person]}。以繁體中文自然回應，最多80字。若情境中的 arc 有紀錄，談到過去時須依其中的選擇與實際結果回應，不要說成相反結果。判斷玩家自由行動是否合理。只輸出 JSON: {{"reply":字串,"intent":"help|talk|memory|harm|none","emotion":"neutral|happy|sad|angry|surprised"}}。不可修改資源、規則或宣稱行動已成功。記憶探索須玩家明確詢問且角色自願。'}]
     messages += [{'role': h['role'], 'content': h['content'][:200]} for h in history]
     context = data.get('context') if isinstance(data.get('context'), dict) else {}
     safe_context = {'scene': context.get('scene'), 'day': context.get('day'), 'energy': context.get('energy'), 'helped': bool(context.get('helped'))}
     safe_context['memory'] = safe_json(context.get('memory') or [])
     safe_context['talk'] = safe_json(context.get('talk') or [])
+    safe_context['arc'] = safe_json(context.get('arc') or {}, 500)
     messages.append({'role': 'user', 'content': f'情境：{safe_json(safe_context, 2000)}\n玩家：{text.strip()}'})
     payload = json.dumps({'model': os.getenv('OPENAI_MODEL') or 'gpt-4.1-mini', 'temperature': .7,
                           'response_format': {'type': 'json_object'}, 'messages': messages}).encode()

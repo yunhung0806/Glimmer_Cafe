@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const context={};context.window=context;
+vm.runInNewContext(fs.readFileSync(new URL('../src/save-tools.js',import.meta.url),'utf8'),context);
+const tools=context.LUMINA_SAVE_TOOLS;
+const sample=()=>({day:3,scene:'cafe',finished:false,energy:80,money:65,eventSerial:2,
+ events:[{id:'event-1',day:1,title:'雨天借傘',choice:'借傘',owner:'hao',success:true}],links:[],journal:[],principles:[],helped:[],met:[],memoryClues:[],entries:[],choiceSeen:[],
+ cafeSpecialDays:[],shopFoodDays:[],shopCareDays:[],schoolReviewDays:[],schoolClassDays:[],parkPathDays:[],parkGardenDays:[],
+ storyFlags:{rain:{day:1,choice:'借傘',success:true}},arcFlags:{},arcToday:{},arcDrafts:{},weekProjects:{},npcMemory:{},npcTalk:{},npcActionFlags:{},npcTrust:{},storyOffer:{}});
+
+test('a portable backup preserves the current week and observed branches',()=>{
+ const game=sample(),atlas=[{id:'rain',title:'雨天借傘',scene:'cafe',owner:'hao',choice:'借傘',outcome:'許浩走到車站。',success:true,day:1,kind:'event'}];
+ const restored=tools.readBackup(tools.createBackup(game,atlas));
+ assert.equal(restored.game.storyFlags.rain.choice,'借傘');
+ assert.equal(restored.atlas[0].outcome,'許浩走到車站。');
+ assert.match(tools.backupSummary(restored),/第 3 天.*1 筆事件.*1 個已讀分支/);
+});
+test('damaged or incompatible backups cannot replace a game',()=>{
+ const valid=JSON.parse(tools.createBackup(sample(),[]));
+ for(const bad of ['{',JSON.stringify({...valid,format:'unknown'}),JSON.stringify({...valid,game:{...valid.game,day:99}}),JSON.stringify({...valid,game:{...valid.game,npcMemory:{hao:'broken'}}}),JSON.stringify({...valid,atlas:[{id:'rain',title:'x',choice:'x',day:99,kind:'event'}]})])assert.throws(()=>tools.readBackup(bad));
+});

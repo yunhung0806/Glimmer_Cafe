@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const context={};context.window=context;
-for(const file of ['world.js','story.js','npc-actions.js'])vm.runInNewContext(fs.readFileSync(new URL(`../src/${file}`,import.meta.url),'utf8'),context);
+for(const file of ['world.js','life-events.js','story.js','npc-actions.js','week.js','endings.js'])vm.runInNewContext(fs.readFileSync(new URL(`../src/${file}`,import.meta.url),'utf8'),context);
 const story=context.LUMINA_STORY;
 const fresh=()=>({day:1,scene:'cafe',energy:100,events:[],eventSerial:0,kindness:0,principles:[],links:[],community:0});
 test('completed NPC event stays completed and unlocks a later follow-up',()=>{
@@ -30,6 +30,31 @@ test('all authored life situations have choices and later outcomes',()=>{
   const definitions=story.storyDefinitions(),generic=Object.keys(definitions).filter(id=>id.startsWith('life-')&&!id.endsWith('-after'));
   assert.equal(generic.length,29);
   for(const id of generic){assert.equal(definitions[id].choices.length,3);assert.ok(definitions[`${id}-after`])}
+});
+test('every authored follow-up names the saved choice and its real result',()=>{
+ const definitions=story.storyDefinitions(),roots=Object.values(definitions).filter(event=>!event.after&&definitions[`${event.id}-after`]);
+ assert.equal(roots.length,34);
+ for(const root of roots)for(const [choice,roll] of [[0,.1],[1,.9],[2,.1]]){
+  const state=fresh();state.scene=root.scene;
+  story.resolveStoryChoice(state,root.id,choice,roll,.9);
+  const record=state.events.find(event=>event.title===root.title&&event.choice===root.choices[choice][0]);
+  state.day=2;
+  const next=story.storyEvent(state,`${root.id}-after`).description;
+  assert.ok(next.includes(root.choices[choice][0]),`${root.id} should remember choice ${choice}`);
+  if(record.outcome)assert.ok(next.includes(record.outcome),`${root.id} should remember the actual result`);
+ }
+});
+test('the daily event board can pin any available story without consuming its slot',()=>{
+ const state=fresh(),all=story.storyCandidates(state,'cafe',['hao']);
+ assert.ok(all.some(event=>event.id==='rain'));
+ assert.ok(all.some(event=>event.id==='life-26'));
+ story.selectStoryOffer(state,'cafe','life-26',['hao']);
+ assert.equal(story.storyOffer(state,'cafe',['hao']).id,'life-26');
+ assert.throws(()=>story.selectStoryOffer(state,'park','rain',['an']));
+ story.resolveStoryChoice(state,'life-26',2,.1,.9);
+ assert.equal(story.storyCandidates(state,'cafe',['hao']).length,0);
+ state.day=2;
+ assert.ok(story.storyCandidates(state,'cafe',['hao']).some(event=>event.id==='life-26-after'));
 });
 test('free dialogue can refer back to the remembered event',()=>{
   const state=fresh();story.resolveStoryChoice(state,'rain',1,.9,.9);
@@ -139,4 +164,49 @@ test('legacy choice records migrate for every authored story',()=>{
   const state=fresh();state.choiceSeen=['1-exam'];state.events=[{day:1,title:'考卷上的紅字',choice:'陪她找出不懂的題目',success:true}];
   story.ensureStory(state);
   assert.ok(state.storyFlags.exam);assert.equal(state.storyFlags.exam.owner,'ning');
+});
+test('all six residents have distinct three-clue memories and the same dialogue entry',()=>{
+ const memories=context.LUMINA_MEMORIES,ids=['ning','yu','hao','an','mei','gran'];
+ assert.equal(Object.keys(memories).length,6);
+ assert.equal(new Set(ids.map(id=>memories[id].title)).size,6);
+ for(const id of ids){assert.equal(memories[id].clues.length,3);assert.equal(context.LUMINA_NPC_ACTIONS.npcActionPrompts(fresh(),id)[2].id,'memory');assert.equal(context.LUMINA_NPC_ACTIONS.matchNpcAction(fresh(),id,'我想聽你的過去'),'memory')}
+});
+test('six life events have authored choices, outcomes, and different next-day premises',()=>{
+ const titles=['歸還錢包','遺失筆記','迷路小孩','生日訂單','受傷小鳥','客人失眠'];
+ for(const title of titles){const root=Object.values(story.storyDefinitions()).find(event=>event.title===title),state=fresh();state.scene=root.scene;
+  assert.ok(root.outcomes);assert.equal(root.choices.length,3);assert.match(root.description,/。/);
+  const first=story.resolveStoryChoice(state,root.id,0,.1,.9);assert.match(first.text,new RegExp(root.outcomes[0][0].slice(0,4)));
+  assert.match(story.npcStoryLine(state,root.owner,'原本台詞'),new RegExp(root.outcomes[0][0].slice(0,4)));
+  assert.match(story.npcRememberedReply(state,root.owner,'上次之後呢？','原本回覆'),new RegExp(root.outcomes[0][0].slice(0,4)));
+  state.day=2;const after=story.storyEvent(state,`${root.id}-after`);assert.ok(after.outcomes);assert.notEqual(after.description,story.storyDefinitions()[`${root.id}-after`].description);
+  assert.match(story.resolveStoryChoice(state,after.id,0,.1,.9).text,new RegExp(after.outcomes[0][0].slice(0,4)));
+  const delayed=fresh();delayed.scene=root.scene;assert.match(story.resolveStoryChoice(delayed,root.id,0,.99,.9).text,new RegExp(root.outcomes[0][1].slice(0,4)));delayed.day=2;assert.notEqual(story.storyEvent(delayed,after.id).description,after.description);
+  const personal=fresh();personal.scene=root.scene;assert.match(story.resolveStoryChoice(personal,root.id,2,.1,.9).text,new RegExp(root.outcomes[2][0].slice(0,4)));personal.day=2;assert.notEqual(story.storyEvent(personal,after.id).description,after.description);
+ }
+});
+test('a propagated action changes the recipient next day and is preserved at the gathering',()=>{
+ const state=fresh();story.resolveStoryChoice(state,'rain',0,.1,.1);
+ const link=state.links.find(item=>item.from==='hao');assert.ok(link);
+ assert.equal(story.townRippleLine(state,link.to),'');
+ state.day=2;state.scene={ning:'school',yu:'bakery',an:'park',mei:'shop',hao:'cafe',gran:'town'}[link.to];
+ const line=story.townRippleLine(state,link.to);assert.match(line,/雨天借傘/);assert.match(line,/我/);
+ assert.match(story.storyOffer(state,state.scene,[link.to]).description,/雨天借傘/);
+ assert.match(context.LUMINA_NPC_ACTIONS.resolveNpcAction(state,link.to,'checkin').text,/雨天借傘/);
+ state.day=7;assert.match(context.LUMINA_WEEK.gatheringLines(state).join(' '),/雨天借傘/);
+ assert.match(context.LUMINA_ENDINGS.storyEnding(state).epilogues.join(' '),/雨天借傘/);
+});
+test('all 29 ordinary situations have distinct authored beginnings and follow-ups',()=>{
+ const definitions=story.storyDefinitions(),ordinary=Object.values(definitions).filter(event=>/^life-\d+$/.test(event.id));
+ assert.equal(ordinary.length,29);
+ assert.equal(new Set(ordinary.map(event=>event.description)).size,29);
+ for(const root of ordinary){const after=definitions[`${root.id}-after`];assert.equal(root.choices.length,3);assert.equal(after.choices.length,3);assert.equal(root.outcomes.length,3);assert.equal(after.outcomes.length,3);assert.equal(after.followupDescriptions.length,3);assert.ok(root.outcomes[0][0]);assert.ok(root.outcomes[0][1]);assert.ok(root.outcomes[2][0]);assert.ok(after.outcomes[0][0]);assert.ok(after.outcomes[0][1]);assert.ok(after.outcomes[2][0]);}
+});
+test('an ordinary event leaves a saved scene trace and exact ending consequence',()=>{
+ const root=Object.values(story.storyDefinitions()).find(event=>event.title==='烤箱故障'),state=fresh();state.scene='bakery';
+ const result=story.resolveStoryChoice(state,root.id,0,.9,.9);
+ assert.match(result.text,/停止使用烤箱/);
+ assert.match(story.sceneEcho(state,'bakery').text,/停止使用烤箱/);
+ assert.equal(story.sceneEcho(state,'cafe'),null);
+ assert.match(context.LUMINA_ENDINGS.endingImpact(state).join(' '),/停止使用烤箱/);
+ state.day=2;assert.match(story.storyEvent(state,`${root.id}-after`).description,/還不能用/);
 });

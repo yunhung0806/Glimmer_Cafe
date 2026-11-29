@@ -195,6 +195,50 @@ test('today event search and type filters preserve tracked choices',()=>{
  type.value='after';type.onchange();assert.match(board.children[1].children[1].textContent,/此篩選下沒有事件/);
  assert.equal(vm.runInContext("state.storyOffer['1-cafe']",context),'life-26');
 });
+test('the quest route warns about expiring stories without presenting missed follow-ups as playable',()=>{
+ const {context,ids}=boot();
+ assert.match(ids.get('storyOutlook').children.map(line=>line.textContent).join(' '),/今日最後機會：雨天借傘/);
+ assert.match(ids.get('storyOutlook').children.map(line=>line.textContent).join(' '),/今天先完成「雨天借傘」/);
+ vm.runInContext("enter('cafe');LUMINA_STORY.resolveStoryChoice(state,'rain',2,.1,.9);state.day=3;save();render()",context);
+ assert.doesNotMatch(ids.get('residentPlan').children.at(-1).textContent,/雨後的回信/);
+ assert.match(ids.get('storyOutlook').children.map(line=>line.textContent).join(' '),/本週已錯過/);
+ assert.match(ids.get('storyWeekMap').children[1].textContent,/雨後的回信/);
+});
+test('a seven-day main route survives a midweek reload and records its ending in the collection',()=>{
+ const storage=new Map();let run=boot({storage});
+ for(let day=1;day<=7;day++){
+  vm.runInContext("state.scene='cafe';for(let turn=0;turn<3;turn++)LUMINA_ARCS.advanceResidentConversation(state,'hao',0,turn,.1,.9);save();render()",run.context);
+  assert.equal(vm.runInContext('state.arcToday.hao===state.day',run.context),true);
+  if(day===4){run=boot({storage});assert.equal(vm.runInContext('state.day',run.context),4)}
+  run.ids.get('rest').onclick();
+  if(day<7)assert.equal(vm.runInContext('state.day',run.context),day+1);
+ }
+ assert.equal(vm.runInContext('state.finished',run.context),true);
+ assert.equal(vm.runInContext("LUMINA_ATLAS.progress(LUMINA_ATLAS.read(localStorage)).endings.seen",run.context),1);
+ assert.match(run.ids.get('collectionSummary').textContent,/居民章節 7 \/ 42.*結局 1 \/ 13/);
+ assert.equal(run.ids.get('residentCollection').children.length,6);
+ assert.equal(run.ids.get('jointCollection').children.length,15);
+ assert.match(run.ids.get('residentCollection').children.find(line=>line.textContent.includes('許浩')).textContent,/七章已讀完/);
+ assert.equal(run.ids.get('endingCollection').children.length,13);
+ assert.equal(run.ids.get('endingCollection').children.filter(line=>line.textContent.includes('已解鎖')).length,1);
+ const loaded=boot({storage});
+ assert.equal(vm.runInContext('state.finished',loaded.context),true);
+ assert.match(loaded.ids.get('collectionSummary').textContent,/結局 1 \/ 13/);
+ vm.runInContext('restartGame()',loaded.context);
+ assert.equal(vm.runInContext('state.day',loaded.context),1);
+ assert.match(loaded.ids.get('collectionSummary').textContent,/居民章節 7 \/ 42.*結局 1 \/ 13/);
+});
+test('a low-intervention seven-day route reaches an honest ending without fabricating help',()=>{
+ const {context,ids}=boot();
+ for(let day=1;day<=7;day++){
+  vm.runInContext("state.scene='cafe';LUMINA_ARCS.advanceResidentConversation(state,'hao',0,0);LUMINA_ARCS.advanceResidentConversation(state,'hao',0,1);LUMINA_ARCS.advanceResidentConversation(state,'hao',null,2);save();render()",context);
+  ids.get('rest').onclick();
+ }
+ assert.equal(vm.runInContext('state.ending.id',context),'dawn');
+ assert.equal(vm.runInContext('state.kindness',context),0);
+ assert.equal(vm.runInContext('state.community',context),0);
+ assert.match(ids.get('collectionSummary').textContent,/結局 1 \/ 13/);
+});
 test('the weekly timeline reads saved outcomes, preparation, and gathering choices',()=>{
  const storage=new Map();let run=boot({storage});
  vm.runInContext("enter('cafe');LUMINA_STORY.resolveStoryChoice(state,'rain',0,.9,.9);state.weekProjects.hao={choice:0,day:3};state.day=7;LUMINA_WEEK.resolveGathering(state,1);save();render()",run.context);

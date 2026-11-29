@@ -291,6 +291,7 @@ kbd { font: inherit; color: #e5c695; margin-inline-start: 3px; }
 .story-list details { margin: 6px 0; }
 .story-list details p { margin-left: 7px; }
 .atlas-note { margin: 5px 0; line-height: 1.5; }
+.collection-summary { margin: 9px 0; padding: 8px 10px; border: 1px solid var(--ui-line); border-radius: 6px; color: var(--ui-ink); background: #e7d3a015; line-height: 1.6; }
 .atlas-filter-label { display: block; margin: 8px 0 4px; color: var(--ui-ink); }
 .atlas-filter { width: 100%; padding: 7px; border: 1px solid var(--ui-line); border-radius: 6px; color: var(--ui-ink); background: var(--ui-panel); }
 .backup-import { display: block; width: fit-content; margin-top: 8px; color: var(--ui-gold); cursor: pointer; text-decoration: underline; }

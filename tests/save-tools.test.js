@@ -28,3 +28,10 @@ test('portable backups retain a shared story and accept earlier files without sh
  const loaded=tools.readBackup(tools.createBackup(game,atlas));assert.equal(loaded.atlas[0].partner,'ning');assert.equal(loaded.game.jointFlags['hao-ning'].success,true);
  assert.equal(tools.readBackup(tools.createBackup(sample(),[])).game.jointFlags,undefined);
 });
+test('portable backups retain unlocked ending entries',()=>{
+ const game=sample();game.day=7;game.finished=true;game.ending={id:'dawn',title:'下一個清晨'};
+ const atlas=[{id:'ending-dawn',title:'下一個清晨',scene:'',owner:'',choice:'完成七日故事',outcome:'小鎮迎來新的一天。',success:true,day:7,kind:'ending'}];
+ const restored=tools.readBackup(tools.createBackup(game,atlas));
+ assert.equal(restored.atlas[0].kind,'ending');
+ assert.equal(restored.atlas[0].outcome,'小鎮迎來新的一天。');
+});

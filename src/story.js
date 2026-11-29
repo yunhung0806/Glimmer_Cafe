@@ -134,6 +134,20 @@ function storyPriority(event){
 }
 function storyChoiceToday(state,scene){return (state.events||[]).some(e=>e.day===state.day&&e.scene===scene&&e.choice&&!e.npcAction&&!e.arc&&!e.joint)}
 function storyCandidates(state,scene,presentIds=null){ensureStory(state);if(state.finished)return [];const present=id=>!presentIds||presentIds.includes(id);return Object.values(storyDefinitions()).filter(event=>event.scene===scene&&eventAvailable(state,event)&&present(event.owner)).sort((a,b)=>storyPriority(b)-storyPriority(a))}
+function storyOutlook(state){
+ ensureStory(state);
+ const definitions=storyDefinitions(),outlook={today:[],tomorrow:[],pending:[],missed:[]};
+ for(const event of Object.values(definitions)){
+  if(state.storyFlags[event.id])continue;
+  if(event.day===undefined){if(event.after&&eventAvailable(state,event))outlook.pending.push(event);continue}
+  if(event.day<state.day){if(!event.requires||state.storyFlags[event.requires])outlook.missed.push(event);continue}
+  if(event.day===state.day){if(eventAvailable(state,event))outlook.today.push(event);continue}
+  if(event.day!==state.day+1)continue;
+  const parent=event.requires&&definitions[event.requires];
+  if(!parent||state.storyFlags[event.requires]||parent.day===state.day)outlook.tomorrow.push({...event,unlockBy:parent&&!state.storyFlags[event.requires]?parent.id:null});
+ }
+ return outlook;
+}
 function selectStoryOffer(state,scene,id,presentIds=null){const candidate=storyCandidates(state,scene,presentIds).find(event=>event.id===id);if(!candidate)throw Error('這件事今天無法在這裡接續');state.storyOffer[`${state.day}-${scene}`]=id;return storyEvent(state,id)}
 function storyOffer(state,scene,presentIds=null){const candidates=storyCandidates(state,scene,presentIds);if(!candidates.length)return null;const key=`${state.day}-${scene}`,old=candidates.find(event=>event.id===state.storyOffer[key]);if(old)return storyEvent(state,old.id);const chosen=storyPriority(candidates[0])?candidates[0]:candidates[Math.floor(storyDice()*candidates.length)];state.storyOffer[key]=chosen.id;return storyEvent(state,chosen.id)}
 function resolveStoryChoice(state,eventId,choiceIndex,roll=storyDice(),propagationRoll=storyDice()){
@@ -209,4 +223,4 @@ function npcRememberedReply(state,id,input,fallback){
  const last=named||(/上次|那次|那件事|還記得/.test(input)?memories.at(-1):null);
  return last?rememberedStoryLine(id,last):fallback;
 }
-window.LUMINA_STORY={ensureStory,storyDefinitions,storyEvent,letterReply,sceneEcho,storyChoiceToday,storyCandidates,selectStoryOffer,storyOffer,resolveStoryChoice,npcStoryRecap,npcStoryLine,npcRememberedReply,townRippleLine};
+window.LUMINA_STORY={ensureStory,storyDefinitions,storyEvent,letterReply,sceneEcho,storyChoiceToday,storyCandidates,storyOutlook,selectStoryOffer,storyOffer,resolveStoryChoice,npcStoryRecap,npcStoryLine,npcRememberedReply,townRippleLine};

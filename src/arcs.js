@@ -1,4 +1,4 @@
-const arcDice=()=>globalThis.LUMINA_RANDOM?.()??Math.random;
+const arcDice=()=>globalThis.LUMINA_RANDOM?.()??Math.random();
 const c=(label,principles,good,warm,rough)=>({label,principles,good,warm,rough});
 const ARC_DEFINITIONS={
  hao:{theme:'給人希望',chapters:[
@@ -182,21 +182,50 @@ const ARC_DEFINITIONS={
    c('讓她自己保留最後一張',[],false,'她把照片扶正，慢慢走開。','她把照片扶正，慢慢走開。')]}
  ]}
 };
-function ensureArc(state){state.arcFlags??={};state.arcToday??={};return state}
+function ensureArc(state){
+ if(!state.arcFlags||typeof state.arcFlags!=='object'||Array.isArray(state.arcFlags))state.arcFlags={};
+ if(!state.arcToday||typeof state.arcToday!=='object'||Array.isArray(state.arcToday))state.arcToday={};
+ for(const id of Object.keys(ARC_DEFINITIONS))if(!state.arcFlags[id]||typeof state.arcFlags[id]!=='object'||Array.isArray(state.arcFlags[id]))state.arcFlags[id]={};
+ return state;
+}
+function restoreArc(state){
+ ensureArc(state);
+ const restored={};
+ for(const [id,definition] of Object.entries(ARC_DEFINITIONS)){
+  restored[id]={};
+  for(let day=1;day<=7;day++){
+   const record=state.arcFlags[id][day],chapter=definition.chapters[day-1];
+   if(!record||typeof record!=='object'||Array.isArray(record)||record.day!==day||typeof record.success!=='boolean')continue;
+   const option=chapter.choices.find(choice=>choice.label===record.choice);
+   if(!option)continue;
+   restored[id][day]={day,title:chapter.title,choice:option.label,success:option.good&&record.success,kind:option.good&&option.principles.length>0,principles:[...option.principles],theme:definition.theme,outcome:option.good&&record.success?option.warm:option.rough};
+  }
+ }
+ state.arcFlags=restored;
+ state.arcToday=Object.fromEntries(Object.entries(restored).filter(([,days])=>days[state.day]).map(([id])=>[id,state.day]));
+ return state;
+}
 function arcFlag(state,id,day){return ensureArc(state).arcFlags[id]?.[day]}
 function arcCount(state,id){return Object.keys(ensureArc(state).arcFlags[id]||{}).length}
 function arcLuck(state){const origins=new Set((state.links||[]).filter(link=>link?.from==='player'&&link.to!=='player'&&link.origin).map(link=>link.origin));return Math.min(.22,origins.size*.025)}
-function arcStatus(state,id){ensureArc(state);const def=ARC_DEFINITIONS[id];if(!def)return 'none';const done=arcCount(state,id);if(done>=7)return 'complete';if(state.day<def.chapters[done].day)return 'locked';if(state.arcToday[id]===state.day)return 'done-today';return 'ready'}
-function arcFor(state,id){if(arcStatus(state,id)!=='ready')return null;const def=ARC_DEFINITIONS[id],chapter=def.chapters[arcCount(state,id)];return {...chapter,text:typeof chapter.text==='function'?chapter.text(state):chapter.text,theme:def.theme}}
-function arcPrompt(state,id){const status=arcStatus(state,id);if(status==='ready')return `聊聊這幾天：${arcFor(state,id).title}`;if(status==='done-today')return '今天的故事先放在心上';if(status==='complete')return '回望這七天';return '過幾天再聊這段'}
-function arcRecap(state,id){ensureArc(state);const records=Object.values(state.arcFlags[id]||{}).sort((a,b)=>a.day-b.day);if(!records.length)return '這段故事還沒開始。';return records.map(record=>`第 ${record.day} 天「${record.title}」：你選擇「${record.choice}」。${record.success?'事情有了進展。':'還留著下一步。'}`).join('\n')}
+function arcStatus(state,id){
+ if(!ARC_DEFINITIONS[id])return 'none';
+ if(state.finished||state.day>7)return 'complete';
+ if(!Number.isInteger(state.day)||state.day<1)return 'locked';
+ return arcFlag(state,id,state.day)?'done-today':'ready';
+}
+function arcFor(state,id){if(arcStatus(state,id)!=='ready')return null;const def=ARC_DEFINITIONS[id],chapter=def.chapters[state.day-1];return {...chapter,text:typeof chapter.text==='function'?chapter.text(state):chapter.text,theme:def.theme}}
+function arcPrompt(state,id){const status=arcStatus(state,id);if(status==='ready')return `今日故事：${arcFor(state,id).title}`;if(status==='done-today')return '回看今天的故事';if(status==='complete')return '回望這七天';return '今天暫時沒有新故事'}
+function arcLatest(state,id,beforeDay=8){return Object.values(ensureArc(state).arcFlags[id]||{}).filter(record=>record.day<beforeDay).sort((a,b)=>b.day-a.day)[0]||null}
+function arcLead(state,id,beforeDay=state.day){const record=arcLatest(state,id,beforeDay);return record?`上次談到「${record.title}」時，你選擇「${record.choice}」。${record.outcome}`:''}
+function arcRecap(state,id){const records=Object.values(ensureArc(state).arcFlags[id]||{}).sort((a,b)=>a.day-b.day);if(!records.length)return '這段故事還沒開始。';return records.map(record=>`第 ${record.day} 天「${record.title}」\n你選擇「${record.choice}」。${record.outcome}`).join('\n\n')}
 function resolveArcChoice(state,id,index,roll=arcDice(),propagationRoll=arcDice()){
- ensureArc(state);const def=ARC_DEFINITIONS[id],chapter=arcFor(state,id),option=chapter?.choices[index];if(!def||!chapter||!option)throw Error('這段故事目前無法選擇');if(state.arcToday[id]===state.day)throw Error('今天已經聊過這段故事');
- const kind=option.good&&option.principles.length>0,odds=typeof chapter.odds==='function'?chapter.odds(state,arcLuck(state)):chapter.odds??.8,success=option.good&&roll<odds,eventId=`event-${++state.eventSerial}`;
- state.arcToday[id]=state.day;state.arcFlags[id][state.day]={day:state.day,title:chapter.title,choice:option.label,success,kind,principles:[...option.principles],theme:def.theme};
- state.events.push({id:eventId,title:chapter.title,day:state.day,scene:state.scene,choice:option.label,success,parent:null,owner:id,kind,arc:true});
+ ensureArc(state);const def=ARC_DEFINITIONS[id],chapter=arcFor(state,id),option=chapter?.choices[index];if(!def||!chapter||!option)throw Error('這段故事目前無法選擇');
+ const kind=option.good&&option.principles.length>0,odds=typeof chapter.odds==='function'?chapter.odds(state,arcLuck(state)):chapter.odds??.8,success=option.good&&roll<odds,eventId=`event-${++state.eventSerial}`,outcome=success?option.warm:option.rough;
+ state.arcToday[id]=state.day;state.arcFlags[id][state.day]={day:state.day,title:chapter.title,choice:option.label,success,kind,principles:[...option.principles],theme:def.theme,outcome};
+ state.events.push({id:eventId,title:chapter.title,day:state.day,scene:state.scene,choice:option.label,success,parent:null,owner:id,kind,arc:true,arcOutcome:outcome});
  state.npcMemory[id]??=[];state.npcMemory[id].push({eventId,title:chapter.title,day:state.day,choice:option.label,success,kind,arc:true});
  if(kind){state.kindness=(state.kindness||0)+1;state.principles=[...new Set([...(state.principles||[]),...option.principles])];state.links.push({from:'player',to:id,action:chapter.title,origin:eventId,id:eventId});if(success&&propagationRoll<.35){const others=Object.keys(ARC_DEFINITIONS).filter(other=>other!==id),to=others[(state.day+state.eventSerial)%others.length],nextId=`event-${++state.eventSerial}`;state.links.push({from:id,to,action:`${chapter.title}後主動分享`,origin:eventId,id:nextId});state.events.push({id:nextId,title:'居民傳遞善意',day:state.day,scene:state.scene,success:true,parent:eventId,arc:true});state.community=(state.community||0)+1}}
- const text=success?option.warm:option.rough;return {type:'arc',id,title:chapter.title,text,success,kind,principles:[...option.principles],theme:def.theme};
+ return {type:'arc',id,title:chapter.title,text:outcome,success,kind,principles:[...option.principles],theme:def.theme};
 }
-window.LUMINA_ARCS={definitions:ARC_DEFINITIONS,ensureArc,arcFlag,arcCount,arcLuck,arcStatus,arcFor,arcPrompt,arcRecap,resolveArcChoice};
+window.LUMINA_ARCS={definitions:ARC_DEFINITIONS,ensureArc,restoreArc,arcFlag,arcCount,arcLuck,arcStatus,arcFor,arcPrompt,arcLatest,arcLead,arcRecap,resolveArcChoice};

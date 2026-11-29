@@ -695,3 +695,20 @@ kbd { font: inherit; color: #e5c695; margin-inline-start: 3px; }
   .game-screen #map[data-scene=park] .object:not(.npc) { width: 80px; min-height: 62px; padding: 5px; }
   .game-screen #map[data-scene=park] .object:not(.npc) b { font-size: .66rem; }
 }
+
+/* Seven-day resident conversations keep the portrait and current scene visible. */
+.game-screen #mapFrame #dialog.arc-dialogue { border-color: #e2c991; background: #20342e; }
+.game-screen #mapFrame #dialog.arc-dialogue .dialogBody { background: linear-gradient(140deg, #29443b, #1a302a); }
+.game-screen #mapFrame #dialog.arc-dialogue #speech { line-height: 1.65; }
+.game-screen #mapFrame #dialog #dialogChoices .arc-entry {
+  flex-basis: 100%; padding: 11px 14px; border: 1px solid #e7ca8d;
+  background: linear-gradient(120deg, #6b5737, #3e654b); color: #fff4d5;
+  font-weight: 700; letter-spacing: .025em;
+}
+.game-screen #mapFrame #dialog #dialogChoices .arc-entry:hover,
+.game-screen #mapFrame #dialog #dialogChoices .arc-entry:focus-visible { background: linear-gradient(120deg, #8b7043, #52785a); }
+.arc-chapter { margin: 8px 0 12px; color: #f2d8a6; font-size: .82rem; letter-spacing: .06em; }
+#arcChoices { display: grid; gap: 8px; margin: 12px 0 4px; }
+#arcChoices button { width: 100%; padding: 11px 13px; text-align: left; line-height: 1.45; border-color: #d5c292; background: #3d604d; }
+#arcChoices button:hover, #arcChoices button:focus-visible { background: #5b795b; outline: 2px solid #f4dc9d; }
+.arc-next { margin: 12px 0 2px; padding: 10px 13px; border-left: 3px solid #e9c680; background: #e9c68018; color: #f7ead4; line-height: 1.5; }

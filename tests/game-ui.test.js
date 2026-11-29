@@ -22,7 +22,7 @@ function boot(options={}){
   const data=options.storage||new Map(),fetchImpl=options.fetch||(async path=>({json:async()=>path==='/api/config'?{mode:'離線備援'}:{mode:'離線備援',intent:'talk',emotion:'neutral',reply:'我聽見了。'}}));
   const context={document,location:{search:options.search??'?test=1'},URLSearchParams,localStorage:{getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value)},fetch:fetchImpl,requestAnimationFrame(){},confirm:()=>true};
   context.window=context;vm.createContext(context);
-  for(const file of ['src/world.js','src/story.js','src/npc-actions.js','src/endings.js','src/offline.js','src/tilemap.js','game.js'])vm.runInContext(fs.readFileSync(new URL(`../${file}`,import.meta.url),'utf8'),context,{filename:file});
+  for(const file of ['src/world.js','src/story.js','src/arcs.js','src/npc-actions.js','src/endings.js','src/offline.js','src/tilemap.js','game.js'])vm.runInContext(fs.readFileSync(new URL(`../${file}`,import.meta.url),'utf8'),context,{filename:file});
   function pressKey(key,options={}){
     const event={key,target:ids.get('map'),preventDefault(){this.defaultPrevented=true},...options};
     for(const handler of keyHandlers)handler(event);
@@ -130,15 +130,55 @@ test('entering the park at 20:00 does not advance the day',()=>{
 });
 test('suggested and typed dialogue share the same offline conversation path',async()=>{
   const {context,elements,ids}=boot();vm.runInContext("enter('cafe');openPerson('hao')",context);
-  const suggestions=elements.find(e=>e.id==='dialogChoices');assert.equal(suggestions.children.length,3);
-  await suggestions.children[0].onclick();assert.equal(ids.get('talkForm').classList.contains('hidden'),true);assert.equal(suggestions.classList.contains('hidden'),true);
+  const suggestions=elements.find(e=>e.id==='dialogChoices');assert.equal(suggestions.children.length,4);
+  await suggestions.children[1].onclick();assert.equal(ids.get('talkForm').classList.contains('hidden'),true);assert.equal(suggestions.classList.contains('hidden'),true);
   vm.runInContext("close();openPerson('hao')",context);assert.equal(ids.get('talkForm').classList.contains('hidden'),false);
   await vm.runInContext("speak('今天天氣如何？')",context);assert.equal(ids.get('talkForm').classList.contains('hidden'),true);
   assert.equal(vm.runInContext('state.npcTalk.hao.length',context),2);
 });
+test('daily resident story is offered through dialogue, saved, and carried into tomorrow',()=>{
+  const storage=new Map(),{context,ids,elements}=boot({storage});
+  vm.runInContext("globalThis.LUMINA_RANDOM=()=>.1;enter('cafe');openPerson('hao')",context);
+  const entry=elements.find(e=>e.id==='dialogChoices').children[0];
+  assert.match(entry.textContent,/今日故事：扣在桌上的手機/);
+  entry.onclick();
+  assert.match(ids.get('speech').textContent,/手機被他翻過來/);
+  const choices=elements.find(e=>e.id==='arcChoices');
+  assert.equal(choices.children.length,3);
+  choices.children[0].onclick();
+  assert.match(ids.get('speech').textContent,/下班會繞去河堤/);
+  assert.equal(vm.runInContext('state.arcFlags.hao[1].success',context),true);
+  assert.equal(vm.runInContext('state.energy',context),100);
+  assert.equal(JSON.parse(storage.get('lumina-cafe-v2')).arcFlags.hao[1].day,1);
+  assert.equal(vm.runInContext("LUMINA_ARCS.arcStatus(state,'hao')",context),'done-today');
+  vm.runInContext("close();nextDay();openPerson('hao')",context);
+  assert.match(ids.get('speech').textContent,/扣在桌上的手機/);
+  assert.match(elements.filter(e=>e.id==='dialogChoices').at(-1).children[0].textContent,/舊速寫簿/);
+  const loaded=boot({storage});
+  assert.equal(vm.runInContext('state.arcFlags.hao[1].day',loaded.context),1);
+  assert.equal(vm.runInContext("LUMINA_ARCS.arcStatus(state,'hao')",loaded.context),'ready');
+});
+test('all resident story entries are playable without completing a scene event',()=>{
+  const {context}=boot();
+  for(const id of ['hao','ning','yu','an','mei','gran']){
+    vm.runInContext(`state.scene=residentSchedule(state.day)['${id}'];openPerson('${id}')`,context);
+    assert.equal(vm.runInContext(`LUMINA_ARCS.arcStatus(state,'${id}')`,context),'ready');
+    assert.equal(vm.runInContext(`openArcDialogue('${id}')`,context),true);
+    assert.equal(vm.runInContext(`chooseArcChoice('${id}',0)`,context),true);
+    assert.equal(vm.runInContext(`chooseArcChoice('${id}',0)`,context),false);
+    vm.runInContext('close()',context);
+  }
+});
+test('the final day includes the resident story choice in the earned ending',()=>{
+  const {context,ids}=boot();
+  vm.runInContext("state.day=7;state.scene='cafe';openPerson('hao');openArcDialogue('hao');chooseArcChoice('hao',1);close();nextDay()",context);
+  assert.equal(vm.runInContext('state.finished',context),true);
+  assert.match(vm.runInContext('state.ending.epilogues.join(" ")',context),/許浩.*打烊前的一盞燈/);
+  assert.match(ids.get('speech').textContent,/打烊前的一盞燈/);
+});
 test('a suggested action gives an immediate outcome and is remembered',()=>{
   const {context,ids,elements}=boot();vm.runInContext("enter('cafe');openPerson('hao')",context);
-  const suggestions=elements.find(e=>e.id==='dialogChoices');suggestions.children[1].onclick();
+  const suggestions=elements.find(e=>e.id==='dialogChoices');suggestions.children[2].onclick();
   assert.match(ids.get('speech').textContent,/許浩|準時回家|下次再來/);
   assert.equal(ids.get('talkForm').classList.contains('hidden'),true);
   assert.equal(suggestions.classList.contains('hidden'),true);

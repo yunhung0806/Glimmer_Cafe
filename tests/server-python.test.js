@@ -4,7 +4,7 @@ import {spawn, spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 test('python server matches the node HTTP contract',async t=>{
-  const win=process.platform==='win32',command=win?'py':'python3',args=win?['-3','server.py']:['server.py'];
+  const win=process.platform==='win32',command=process.env.PYTHON||(win?'py':'python3'),args=win&&!process.env.PYTHON?['-3','server.py']:['server.py'];
   const env={...process.env,PORT:'0'};
   delete env.OPENAI_API_KEY;
   const proc=spawn(command,args,{cwd:fileURLToPath(new URL('..',import.meta.url)),env,stdio:['ignore','pipe','pipe']});
@@ -21,7 +21,7 @@ test('python server matches the node HTTP contract',async t=>{
     const config=await fetch(`${base}/api/config`);
     assert.equal(config.status,200);
     assert.equal((await config.json()).mode,'離線備援');
-    for(const path of ['/interface.css','/src/tilemap.js','/src/offline.js']){
+    for(const path of ['/interface.css','/src/tilemap.js','/src/offline.js','/src/arcs.js','/src/week.js']){
       const response=await fetch(base+path);
       assert.equal(response.status,200,path);
       assert.ok((await response.text()).length,path);
@@ -36,8 +36,8 @@ test('python server matches the node HTTP contract',async t=>{
   }finally{proc.kill()}
 });
 test('python env helpers match node defaults',t=>{
-  const win=process.platform==='win32',command=win?'py':'python3';
-  const args=win?['-3','-c','import server;print(server.normalize_host(""),server.parse_port(""),server.env_value("sk-abc # note"))']:['-c','import server;print(server.normalize_host(""),server.parse_port(""),server.env_value("sk-abc # note"))'];
+  const win=process.platform==='win32',command=process.env.PYTHON||(win?'py':'python3');
+  const args=win&&!process.env.PYTHON?['-3','-c','import server;print(server.normalize_host(""),server.parse_port(""),server.env_value("sk-abc # note"))']:['-c','import server;print(server.normalize_host(""),server.parse_port(""),server.env_value("sk-abc # note"))'];
   const result=spawnSync(command,args,{cwd:fileURLToPath(new URL('..',import.meta.url)),encoding:'utf8'});
   if(result.error?.code==='ENOENT'){t.skip(`${command} not available`);return}
   assert.equal(result.status,0,result.stderr);

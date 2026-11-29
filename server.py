@@ -48,7 +48,7 @@ ROLES = {
 STATIC = {'/': 'index.html', '/index.html': 'index.html', '/game.js': 'game.js',
           '/style.css': 'style.css', '/interface.css': 'interface.css',
           '/src/tilemap.js': 'src/tilemap.js', '/src/world.js': 'src/world.js',
-          '/src/story.js': 'src/story.js', '/src/npc-actions.js': 'src/npc-actions.js',
+    '/src/story.js': 'src/story.js', '/src/arcs.js': 'src/arcs.js', '/src/week.js': 'src/week.js', '/src/npc-actions.js': 'src/npc-actions.js',
           '/src/diagnostics.js': 'src/diagnostics.js', '/src/offline.js': 'src/offline.js',
           '/src/endings.js': 'src/endings.js'}
 MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',

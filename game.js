@@ -46,10 +46,11 @@ const PARK_DAYS=[
 const parkDay=day=>PARK_DAYS[Math.max(0,Math.min(PARK_DAYS.length-1,day-1))];
 const TOWN_INTERACTION_RADIUS=10;
 const townExits={cafe:[28,43],school:[71,40],bakery:[87,69],shop:[25,92],park:[72,76]};
-function residentSchedule(day){const home={ning:'school',an:'park',mei:'shop',gran:'town'},guests=['ning','an','mei'],guest=guests[(day-1)%guests.length],assignment={hao:'cafe',yu:'bakery',[guest]:'cafe'};for(const [id,scene] of Object.entries(home))if(id!==guest)assignment[id]=scene;return assignment}
-const fresh=()=>({day:1,time:9,money:60,energy:100,stock:3,scene:'town',x:28,y:43,kindness:0,links:[],journal:['第一天，咖啡館的門重新打開了。'],principles:[],helped:[],met:[],memoryOwner:null,memoryClues:[],origin:'cafe',entries:[],townReturn:null,finished:false,events:[],eventSerial:0,community:0,choiceSeen:[],storyFlags:{},npcMemory:{},npcTalk:{},npcActionFlags:{},npcTrust:{},storyOffer:{},coffeeServed:0,cafeSpecialDays:[],shopFoodDays:[],shopCareDays:[],schoolReviewDays:[],schoolClassDays:[],parkPathDays:[],parkGardenDays:[],seed:(Date.now()>>>0)||0x9e3779b9,ending:null});
+function residentSchedule(day){if(day===7)return {hao:'cafe',ning:'cafe',yu:'cafe',an:'cafe',mei:'cafe',gran:'cafe'};const home={ning:'school',an:'park',mei:'shop',gran:'town'},guests=['ning','an','mei'],guest=guests[(day-1)%guests.length],assignment={hao:'cafe',yu:'bakery',[guest]:'cafe'};for(const [id,scene] of Object.entries(home))if(id!==guest)assignment[id]=scene;return assignment}
+const fresh=()=>({day:1,time:9,money:60,energy:100,stock:3,scene:'town',x:28,y:43,kindness:0,links:[],journal:['第一天，咖啡館的門重新打開了。'],principles:[],helped:[],met:[],memoryOwner:null,memoryClues:[],origin:'cafe',entries:[],townReturn:null,finished:false,events:[],eventSerial:0,community:0,choiceSeen:[],storyFlags:{},arcFlags:{},arcToday:{},weekProjects:{},gathering:null,npcMemory:{},npcTalk:{},npcActionFlags:{},npcTrust:{},storyOffer:{},coffeeServed:0,cafeSpecialDays:[],shopFoodDays:[],shopCareDays:[],schoolReviewDays:[],schoolClassDays:[],parkPathDays:[],parkGardenDays:[],seed:(Date.now()>>>0)||0x9e3779b9,ending:null});
 function loadState(){const base=fresh();for(const key of [SAVE,'lumina-cafe-v1']){let raw;try{const value=localStorage.getItem(key);if(!value)continue;raw=JSON.parse(value)}catch{continue}if(!raw||typeof raw!=='object'||Array.isArray(raw))continue;for(const [name,example] of Object.entries(base)){const value=raw[name];if(value===undefined||value===null)continue;if(Array.isArray(example)){if(Array.isArray(value))base[name]=value.filter(item=>item!==null&&item!==undefined)}else if(typeof example==='object'){if(typeof value==='object'&&!Array.isArray(value))base[name]=value}else if(typeof value===typeof example){if(name==='scene'&&!scenes[value])continue;if(typeof example==='number'){if(!Number.isFinite(value))continue;if(name==='day'&&(!Number.isInteger(value)||value<1||value>7))continue;if(['money','energy','stock','time','community','coffeeServed'].includes(name)&&value<0)continue}base[name]=value}}break}if(!scenes[base.scene])return fresh();if(!scenes[base.origin])base.origin='cafe';base.entries=Array.isArray(base.entries)?base.entries.filter(e=>e&&scenes[e.scene]&&Number.isFinite(e.x)&&Number.isFinite(e.y)):[];if(base.ending&&(!Array.isArray(base.ending.impact)||!Array.isArray(base.ending.epilogues)))base.ending=null;base.links=base.links.filter(item=>item&&typeof item==='object');base.events=base.events.filter(item=>item&&typeof item==='object');base.principles=base.principles.filter(item=>typeof item==='string');base.helped=base.helped.filter(item=>typeof item==='string');base.met=base.met.filter(item=>typeof item==='string');base.memoryClues=base.memoryClues.filter(item=>typeof item==='string');for(const key of ['cafeSpecialDays','shopFoodDays','shopCareDays','schoolReviewDays','schoolClassDays','parkPathDays','parkGardenDays'])base[key]=[...new Set(base[key].filter(day=>Number.isInteger(day)&&day>=1&&day<=7))];base.journal=base.journal.map(String);return base}
 let state=loadState();
+LUMINA_ARCS.ensureArc(state);LUMINA_WEEK.ensureWeek(state);
 if(state.scene==='town'&&!walkable(state.x,state.y))[state.x,state.y]=scenes.town.spawn;
 function random(){let x=state.seed>>>0;if(!x)x=0x9e3779b9;x^=x<<13;x^=x>>>17;x^=x<<5;x>>>=0;state.seed=x;return x/4294967296}
 globalThis.LUMINA_RANDOM=random;
@@ -58,14 +59,14 @@ fetch('/api/config').then(r=>r.json()).then(x=>setMode(x.mode)).catch(()=>setMod
 function setMode(mode){$('modeNote').textContent=mode==='AI'?'AI 對話已啟用':'離線遊玩'}
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(state))}catch{}}
 function note(s){state.journal.unshift(`第 ${state.day} 天 · ${s}`);state.journal=state.journal.slice(0,15);save();render()}
-function tick(n=1){state.time+=n;state.energy=Math.max(0,state.energy-4*n);if(state.time>=21)nextDay();save()}
-function nextDay(){if(state.day>=7){state.finished=true;state.time=21;state.energy=0;state.ending=LUMINA_ENDINGS.storyEnding(state);note(`七天結束。${state.ending.title}`);showEnding();return}state.day++;state.time=9;state.energy=100;state.scene='cafe';[state.x,state.y]=scenes.cafe.spawn;state.entries=[];state.townReturn=null;note('新的一天開始。');if(state.community>0&&random()<.45){state.money+=5;note('曾受幫助的居民送來咖啡館小禮，回流收入 5 元。')}}
+function tick(n=1){state.time=Math.min(21,state.time+n);state.energy=Math.max(0,state.energy-4*n);save()}
+function nextDay(){if(state.day>=7){state.finished=true;state.time=21;state.energy=0;state.ending=LUMINA_ENDINGS.storyEnding(state);note(`七天結束。${state.ending.title}`);showEnding();return}state.day++;state.time=9;state.energy=100;state.scene='cafe';[state.x,state.y]=scenes.cafe.spawn;state.entries=[];state.townReturn=null;note('新的一天開始。');if(state.day===7)note('今晚的微光開放夜，大家會到咖啡館相聚。準備好再點開放夜，仍可先完成今天的談心。');if(state.community>0&&random()<.45){state.money+=5;note('曾受幫助的居民送來咖啡館小禮，回流收入 5 元。')}}
 function showEnding(){if(!state.ending?.impact||!Array.isArray(state.ending.impact)||!Array.isArray(state.ending.epilogues))state.ending=LUMINA_ENDINGS.storyEnding(state);const ending=state.ending;openSystem(`結局・${ending.title}`,`${ending.text}\n\n你留下的改變：\n${ending.impact.join('\n')}\n\n${ending.epilogues.join('\n')}\n本週：善意 ${state.kindness} 次、居民互助 ${state.community} 次、記憶線索 ${state.memoryClues.length} 片、製作咖啡 ${state.coffeeServed||0} 杯。`,true)}
 function captureFocus(){const active=document.activeElement;if(active&&active!==document.body&&!returnFocus)returnFocus=active}
 function setModal(on){const list=document.querySelectorAll?.('header, .controls, aside, #map, #showWorldMap');if(list?.forEach)list.forEach(el=>{el.inert=on})}
 function restoreFocus(){const target=returnFocus;returnFocus=null;if(target&&target.isConnected!==false&&target.focus)target.focus();else if(state.scene==='town')$('interact')?.focus?.()}
 function markMet(id){if(!state.met.includes(id)){state.met.push(id);save()}}
-function objects(){let a=scenes[state.scene].objects.map(([id,name,icon,x,y])=>({id,name,icon,x,y,type:'object'}));if(state.scene==='memory'&&LUMINA_MEMORIES[state.memoryOwner]){a=a.filter(o=>o.id!=='clue');LUMINA_MEMORIES[state.memoryOwner].clues.forEach(([name],i)=>a.push({id:`clue-${i}`,name,icon:'✦',x:35+i*20,y:36+(i%2)*18,type:'object'}))}const schedule=residentSchedule(state.day),present=Object.keys(schedule).filter(id=>schedule[id]===state.scene);present.forEach((id,i)=>{const [x,y]=state.scene==='town'?[70,66]:state.scene==='cafe'?id==='hao'?[55,47]:[72,61]:state.scene==='shop'?[63,74]:[67,48];a.push({id,name:people[id].name,icon:'✦',x,y,type:'npc'})});if(state.scene!=='memory'&&!state.finished){const offered=LUMINA_STORY.storyOffer(state,state.scene,present);if(offered&&schedule[offered.owner]===state.scene)a.push({id:'scene-event',name:offered.title,icon:'✦',x:state.scene==='town'?52:state.scene==='cafe'?36:87,y:state.scene==='town'?78:state.scene==='cafe'?69:state.scene==='shop'||state.scene==='school'||state.scene==='park'?76:20,type:'object',eventId:offered.id})}return a}
+function objects(){let a=scenes[state.scene].objects.map(([id,name,icon,x,y])=>({id,name,icon,x,y,type:'object'}));if(state.scene==='memory'&&LUMINA_MEMORIES[state.memoryOwner]){a=a.filter(o=>o.id!=='clue');LUMINA_MEMORIES[state.memoryOwner].clues.forEach(([name],i)=>a.push({id:`clue-${i}`,name,icon:'✦',x:35+i*20,y:36+(i%2)*18,type:'object'}))}const schedule=residentSchedule(state.day),present=Object.keys(schedule).filter(id=>schedule[id]===state.scene);present.forEach((id,i)=>{const [x,y]=state.scene==='town'?[70,66]:state.scene==='cafe'?state.day===7?[[55,42],[70,52],[42,58],[62,72],[79,68],[28,55]][i]:id==='hao'?[55,47]:[72,61]:state.scene==='shop'?[63,74]:[67,48];a.push({id,name:people[id].name,icon:'✦',x,y,type:'npc'})});if(state.scene!=='memory'&&!state.finished){const offered=LUMINA_STORY.storyOffer(state,state.scene,present);if(offered&&schedule[offered.owner]===state.scene)a.push({id:'scene-event',name:offered.title,icon:'✦',x:state.scene==='town'?52:state.scene==='cafe'?36:87,y:state.scene==='town'?78:state.scene==='cafe'?69:state.scene==='shop'||state.scene==='school'||state.scene==='park'?76:20,type:'object',eventId:offered.id})}if(!state.finished){for(const [id,def] of Object.entries(LUMINA_WEEK.projects)){if(state.scene===def.scene&&LUMINA_WEEK.projectStatus(state,id)!=='locked')a.push({id:`project-${id}`,name:def.title,icon:'✎',x:20,y:54,type:'object'})}if(state.scene==='cafe'&&state.day===7)a.push({id:'gathering',name:state.gathering?'回看微光開放夜':'微光開放夜',icon:'✧',x:35,y:85,type:'object'})}return a}
 function nearest(list=objects()){let best=null,dist=1e9;for(const o of list){let d=Math.hypot(state.x-o.x,state.y-o.y);if(d<dist){best=o;dist=d}}return dist<(state.scene==='town'?TOWN_INTERACTION_RADIUS:16)?best:null}
 function walkable(x,y){return Number.isFinite(x)&&Number.isFinite(y)&&(state.scene==='town'?LUMINA_TILEMAP.canWalk(x,y):true)}
 function freeSpot(x,y){return walkable(x,y)}
@@ -232,7 +233,7 @@ function renderOverview(){
  $('overviewLocation').textContent=`你的位置 · ${scenes[state.scene].name}`;
 }
 function renderProgress(){
- const key=[state.day,state.finished,state.energy,state.money,state.stock].join(',');
+ const key=[state.day,state.finished,state.energy,state.money,state.stock,JSON.stringify(state.arcFlags),JSON.stringify(state.weekProjects),!!state.gathering].join(',');
  if(key===lastProgressKey)return;
  lastProgressKey=key;
  const completed=state.finished?7:state.day-1;
@@ -244,7 +245,9 @@ function renderProgress(){
  $('bagMoney').textContent=`${state.money} 元`;
  $('bagStock').textContent=`${state.stock} 份`;
  $('questTitle').textContent=state.finished?'七天的故事已完成':'微光咖啡館的七天';
- const objective=state.finished?'按「查看結局」回顧這一週。':state.day===7?'按「結束今天」查看故事結局。':`按「結束今天」推進到第 ${state.day+1} 天。`;
+ const chapter=LUMINA_ARCS.arcFor(state,'hao');
+ const objective=state.finished?'按「查看結局」回顧這一週。':chapter?`找咖啡館的許浩談心：${chapter.title}。${state.day===7?'今晚可參加微光開放夜。':`之後可準備第七天的開放夜，或結束今天前往第 ${state.day+1} 天。`}`:state.day===7?(state.gathering?'開放夜已結束；可繼續探索，再按「結束今天」。':'回咖啡館參加微光開放夜，再結束今天。'):`今天已和許浩談心。可準備開放夜或按「結束今天」前往第 ${state.day+1} 天。`;
+ $('storyPreparation').textContent=['許浩：咖啡館 · 窗邊畫展','子寧：學校 · 提示卡','雨柔：麵包店 · 分享桌'].map((label,i)=>{const id=['hao','ning','yu'][i],status=LUMINA_WEEK.projectStatus(state,id);return `${label}（${status==='complete'?'已準備':state.gathering?'本週未準備':status==='ready'?'可準備':'第3天起，先完成兩段談心'}）`}).join('\n');
  if($('questObjective').textContent!==objective)$('questObjective').textContent=objective;
 }
 function renderNetwork(){const key=state.links.map(l=>`${l.from}>${l.to}:${l.id}`).join('|');if(key===lastNetworkKey)return;lastNetworkKey=key;$('linkCount').textContent=`${state.links.length} 條`;const svg=$('network'),ns='http://www.w3.org/2000/svg',ids=['player',...Object.keys(people)],pos=Object.fromEntries(ids.map((id,i)=>id==='player'?[id,[140,90]]:[id,[140+105*Math.cos((i-1)*Math.PI/3),89+65*Math.sin((i-1)*Math.PI/3)]]));svg.replaceChildren();for(const l of state.links){if(!pos[l.from]||!pos[l.to])continue;const line=document.createElementNS(ns,'line');for(const [k,v] of Object.entries({x1:pos[l.from][0],y1:pos[l.from][1],x2:pos[l.to][0],y2:pos[l.to][1]}))line.setAttribute(k,v);svg.append(line)}for(const id of ids){const [x,y]=pos[id],active=state.links.some(l=>l.from===id||l.to===id);const c=document.createElementNS(ns,'circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',14);if(active)c.setAttribute('class','active');svg.append(c);const t=document.createElementNS(ns,'text');t.setAttribute('x',x);t.setAttribute('y',y+26);t.textContent=id==='player'?'你':people[id].name;svg.append(t)}}
@@ -292,10 +295,55 @@ function openChoiceEvent(id){
  }
  $('conversation').after(panel);
 }
-function openPerson(id){captureFocus();$('eventChoices')?.remove();$('dialogChoices')?.remove();$('cafeChoices')?.remove();$('shopChoices')?.remove();$('schoolChoices')?.remove();$('parkChoices')?.remove();shopMenuOpen=false;talking=id;history=[];const p=people[id];$('dialog').classList.remove('system');clearDialogSceneClasses();$('speaker').textContent=p.name;$('speakerRole').textContent=p.role;const lastTalk=state.npcTalk[id]?.at(-1);$('speech').textContent=LUMINA_STORY.npcStoryLine(state,id,p.line)+(lastTalk?`\n我也記得你上次說：「${String(lastTalk.input||'').slice(0,35)}」。`:'');$('conversation').replaceChildren();$('talkForm').classList.remove('hidden');$('dialogHelp').textContent='選擇一句話或輸入文字 · Esc 離開';$('dialog').classList.remove('hidden');$('dialog').dataset.emotion='neutral';const choices=document.createElement('div');choices.id='dialogChoices';for(const prompt of LUMINA_NPC_ACTIONS.npcActionPrompts(state,id)){const button=document.createElement('button');button.type='button';button.textContent=prompt.label;button.onclick=()=>speak(prompt.label,prompt.id);choices.append(button)}$('talkForm').before(choices);const [x,y]=portraitPositions[id];$('portraitArt').style.setProperty('--portrait-x',x);$('portraitArt').style.setProperty('--portrait-y',y);setModal(true);$('talk').focus()}
+function openPerson(id){captureFocus();$('eventChoices')?.remove();$('dialogChoices')?.remove();$('cafeChoices')?.remove();$('shopChoices')?.remove();$('schoolChoices')?.remove();$('parkChoices')?.remove();shopMenuOpen=false;talking=id;history=[];const p=people[id];$('dialog').classList.remove('system');clearDialogSceneClasses();$('speaker').textContent=p.name;$('speakerRole').textContent=p.role;const lastTalk=state.npcTalk[id]?.at(-1);$('speech').textContent=LUMINA_STORY.npcStoryLine(state,id,p.line)+(lastTalk?`\n我也記得你上次說：「${String(lastTalk.input||'').slice(0,35)}」。`:'');$('conversation').replaceChildren();$('talkForm').classList.remove('hidden');$('dialogHelp').textContent='選擇一句話或輸入文字 · Esc 離開';$('dialog').classList.remove('hidden');$('dialog').dataset.emotion='neutral';const choices=document.createElement('div');choices.id='dialogChoices';for(const prompt of LUMINA_NPC_ACTIONS.npcActionPrompts(state,id)){const button=document.createElement('button');button.type='button';button.textContent=prompt.label;button.onclick=()=>speak(prompt.label,prompt.id);choices.append(button)}if(['hao','ning','yu'].includes(id)){
+ const status=LUMINA_ARCS.arcStatus(state,id),button=document.createElement('button');
+ button.type='button';button.textContent=(id==='hao'?'主線談心 · ':'七日故事 · ')+LUMINA_ARCS.arcPrompt(state,id);
+ button.disabled=status==='locked';button.onclick=()=>openResidentArc(id);button.dataset.arc=id;choices.append(button);
+ }$('talkForm').before(choices);const [x,y]=portraitPositions[id];$('portraitArt').style.setProperty('--portrait-x',x);$('portraitArt').style.setProperty('--portrait-y',y);setModal(true);$('talk').focus()}
+function storyButtons(options,onChoose){
+ const panel=document.createElement('div');panel.id='eventChoices';panel.className='event-choices';
+ options.forEach((option,index)=>{const button=document.createElement('button');button.type='button';button.textContent=option.label;button.disabled=!!option.disabled;button.onclick=()=>{if(button.disabled||state.finished)return;onChoose(index,panel)};panel.append(button)});
+ $('talkForm').before(panel);panel.children[0]?.focus?.();return panel;
+}
+function openResidentArc(id){
+ if(state.finished||!['hao','ning','yu'].includes(id)||residentSchedule(state.day)[id]!==state.scene)return;
+ const chapter=LUMINA_ARCS.arcFor(state,id),count=LUMINA_ARCS.arcCount(state,id);
+ if(!chapter){openSystem(`${people[id].name} · 故事回顧`,LUMINA_ARCS.arcRecap(state,id));return}
+ openSystem(chapter.title,chapter.text);$('speakerRole').textContent=`${people[id].name} · ${id==='hao'?'主線談心':'七日故事'} ${count+1} / 7`;
+ const [x,y]=portraitPositions[id];$('portraitArt').style.setProperty('--portrait-x',x);$('portraitArt').style.setProperty('--portrait-y',y);$('dialog').classList.remove('system');
+ storyButtons(chapter.choices,index=>{
+  if(LUMINA_ARCS.arcStatus(state,id)!=='ready')return;
+  const result=LUMINA_ARCS.resolveArcChoice(state,id,index);markMet(id);
+  $('eventChoices')?.remove();$('speech').textContent=result.text;
+  const next=document.createElement('p');next.className='story-next';
+  next.textContent=state.day===7?'今晚大家在咖啡館相聚。讀完後按 Esc，點「微光開放夜」。':count>=1&&LUMINA_WEEK.projectStatus(state,id)==='ready'?`讀完按 Esc，可在${scenes[LUMINA_WEEK.projects[id].scene].name}準備「${LUMINA_WEEK.projects[id].title}」。`:'讀完按 Esc。明天再來，可以接著聽下一段；今天仍可自由探索。';
+  $('conversation').replaceChildren(next);note(`${people[id].name}的故事「${chapter.title}」：${chapter.choices[index].label}`);save();render();
+ });
+}
+function openWeekProject(id){
+ const def=LUMINA_WEEK.projects[id];if(!def||state.finished||state.scene!==def.scene)return;
+ const status=LUMINA_WEEK.projectStatus(state,id);if(status==='locked')return;
+ if(status==='complete'){openSystem(def.title,def.choices[state.weekProjects[id].choice].display+'\n\n第七天，這份準備會出現在微光開放夜。');return}
+ openSystem(def.title,def.description);$('speakerRole').textContent='開放夜準備 · 兩種做法都會留下成果';
+ storyButtons(def.choices.map(c=>({label:`${c.label} · 體力 ${c.cost} · 1 小時`,disabled:state.energy<c.cost})),index=>{
+  if(LUMINA_WEEK.projectStatus(state,id)!=='ready')return;
+  const text=LUMINA_WEEK.resolveProject(state,id,index);$('eventChoices')?.remove();$('speech').textContent=text;markMet(id);note(`為開放夜準備「${def.title}」：${def.choices[index].label}`);save();render();
+ });
+}
+function openGathering(){
+ if(state.finished||state.day!==7||state.scene!=='cafe')return;
+ if(state.gathering){openSystem('微光開放夜 · 回望',LUMINA_WEEK.gatheringLines(state).join('\n\n'));return}
+ openSystem('微光開放夜',`已準備 ${Object.keys(state.weekProjects).length} / 3 項。開放夜開始後不再新增準備成果；想先準備可按 Esc 返回。\n\n`+'第七天，居民走進咖啡館。這晚不必交出完美的成果：想公開的東西可以留下，還沒準備好的，也可以帶回家。\n\n你想怎麼度過這個晚上？');
+ storyButtons([{label:'圍成一圈，邀請大家分享這週的一件事'},{label:'不安排發言，留一個可以安靜坐下的晚上'}],index=>{
+  if(state.gathering)return;
+  const text=LUMINA_WEEK.resolveGathering(state,index);$('eventChoices')?.remove();$('speech').textContent=text;
+  const next=document.createElement('p');next.className='story-next';next.textContent='按 Esc 後仍可談心或探索。準備離開時，按「結束今天」查看這一週的結局。';$('conversation').replaceChildren(next);note('微光開放夜結束了；你們把下一次的時間留了下來。');save();render();
+ });
+}
 function finishNpcReply(){$('dialogChoices')?.classList.add('hidden');$('talkForm').classList.add('hidden');$('dialogHelp').textContent='按 Esc 離開對話';$('close')?.focus?.()}
 function close(){talking=null;endingOpen=false;shopMenuOpen=false;setModal(false);$('dialog').classList.add('hidden');$('talk').value='';render();restoreFocus()}
 function cafeWindowText(){
+ if(state.weekProjects.hao)return LUMINA_WEEK.projects.hao.choices[state.weekProjects.hao.choice].display;
  if(state.storyFlags?.['rain-after']?.success)return '窗邊的杯墊上留著一圈淡淡的水痕。許浩已經寄出那封信，今天坐在這裡時，終於不再一直望著門口。';
  if(state.storyFlags?.rain)return '許浩曾在這裡捧著一封信，聽雨落在玻璃上。這張空椅還在，等他想說話時可以再坐下。';
  if(state.day>=5)return '窗邊的桌角放著一張河堤速寫。有人停下腳步看了很久，沒有打擾畫畫的人。';
@@ -473,6 +521,8 @@ function interact(o=nearest()){
  if(talking||!o)return;
  if(state.finished)return showEnding();
  if(o.type==='npc'){openPerson(o.id);return}
+ if(o.id.startsWith('project-')){openWeekProject(o.id.slice(8));return}
+ if(o.id==='gathering'){openGathering();return}
  if(o.id==='scene-event'){openChoiceEvent(o.eventId);return}
  if(o.id==='back'||(o.id==='town'&&state.scene!=='town')){leave();return}
  if(scenes[o.id]){enter(o.id);return}

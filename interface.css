@@ -702,3 +702,115 @@ kbd { font: inherit; color: #e5c695; margin-inline-start: 3px; }
   .game-screen #map[data-scene=park] .object:not(.npc) { width: 80px; min-height: 62px; padding: 5px; }
   .game-screen #map[data-scene=park] .object:not(.npc) b { font-size: .66rem; }
 }
+
+.menu-premise { margin: 18px 0 0; max-width: 24em; color: #f2e5cc; line-height: 1.8; text-wrap: pretty; }
+.kindness-receipt { padding: .5em .8em; border-left: 3px solid #aa7841; line-height: 1.55; }
+
+/* The ending is a single reading surface over the current scene. */
+.game-screen #mapFrame #dialog.system.ending-view {
+  --page-inset: clamp(20px, 5vw, 64px);
+  position: fixed;
+  inset: 0;
+  transform: none;
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  padding: clamp(12px, 3vh, 32px);
+  border: 0;
+  border-radius: 0;
+  background: #111b17d9;
+  overflow: hidden;
+}
+.game-screen #mapFrame #dialog.system.ending-view .dialogBody {
+  position: relative;
+  width: min(100%, 760px);
+  height: 100%;
+  max-height: 940px;
+  padding: 0 0 32px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #968468 #f5efdf;
+  color-scheme: light;
+  border-radius: 12px;
+  background: #faf5e9;
+  color: #302e27;
+  box-shadow: 0 20px 70px #0006;
+}
+#dialog.ending-view #speakerRole,
+.game-screen #mapFrame #dialog.ending-view #speaker {
+  display: block;
+  margin: 0;
+  padding-inline: var(--page-inset);
+  background: #243b32;
+  color: #fff0cd;
+}
+#dialog.ending-view #speakerRole {
+  padding-top: 30px;
+  font-size: .87rem;
+  letter-spacing: .12em;
+  color: #e6c89a;
+}
+.game-screen #mapFrame #dialog.ending-view #speaker {
+  padding-block: 9px 24px;
+  padding-right: max(72px, var(--page-inset));
+  font: 600 clamp(1.75rem, 4vw, 2.65rem)/1.3 Georgia, 'PMingLiU', serif;
+}
+.game-screen #mapFrame #dialog.ending-view .close {
+  position: sticky;
+  float: right;
+  z-index: 1;
+  margin: 12px 14px 0 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: #293c33;
+  color: #fff3dc;
+}
+.game-screen #mapFrame #dialog.ending-view #speech {
+  margin: 0;
+  padding: 23px var(--page-inset);
+  font: 500 clamp(1.13rem, 2.3vw, 1.34rem)/1.9 Georgia, 'Microsoft JhengHei', serif;
+  color: #302e27;
+}
+#dialog.ending-view #conversation {
+  margin: 0;
+  padding-inline: var(--page-inset);
+  max-height: none;
+  overflow: visible;
+  color: inherit;
+  font-size: 1rem;
+}
+.ending-section { border-top: 1px solid #c7bba2; }
+.ending-section summary {
+  padding-block: 14px;
+  color: #304c3e;
+  font-size: 1.13rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+#dialog.ending-view .ending-section p {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  font-size: 1.06rem;
+  line-height: 1.85;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.ending-section strong { display: block; color: #425c48; }
+#dialog.ending-view .ending-totals {
+  margin: 0 0 16px;
+  padding: 15px 0;
+  border: solid #c7bba2;
+  border-width: 1px 0;
+  color: #514c40;
+  line-height: 1.7;
+}
+#dialog.ending-view #dialogHelp { display: none; }
+@media (max-width: 600px) {
+  .game-screen #mapFrame #dialog.system.ending-view { padding: 0; }
+  .game-screen #mapFrame #dialog.system.ending-view .dialogBody { border-radius: 0; }
+}

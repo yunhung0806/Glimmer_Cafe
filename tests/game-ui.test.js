@@ -99,12 +99,12 @@ test('ending restart is at the end of the review and resets story progress after
  assert.equal(ids.get('gameScreen').hidden,false);
 });
 
-test('three resident stories play through seven days, projects, a gathering, and a saved ending',()=>{
+test('six resident stories play through seven days, projects, a gathering, and a saved ending',()=>{
  const storage=new Map(),{context,ids,elements}=boot({storage});
  vm.runInContext('globalThis.LUMINA_RANDOM=()=>.1',context);
  for(let day=1;day<=7;day++){
-  for(const id of ['hao','ning','yu']){
-   vm.runInContext(`enter(residentSchedule(state.day)['${id}']);openPerson('${id}')`,context);
+  for(const id of ['hao','ning','yu','mei','an','gran']){
+   vm.runInContext(`enter(residentSchedule(state.day)['${id}']);interact(objects().find(o=>o.type==='npc'&&o.id==='${id}'))`,context);
    const menu=elements.filter(e=>e.id==='dialogChoices').at(-1);
    assert.match(menu.children.at(-1).textContent,/故事|談心/);
    menu.children.at(-1).onclick();
@@ -140,7 +140,7 @@ test('three resident stories play through seven days, projects, a gathering, and
  assert.match(ids.get('speech').textContent,/原畫仍收在畫簿/);
  assert.equal(vm.runInContext('state.finished',context),false);
  vm.runInContext('close();nextDay()',context);
- assert.match(ids.get('speech').textContent,/走過 7 \/ 7 段/);
+ assert.equal(ids.get('conversation').children[0].children.filter(p=>p.textContent.includes('走過 7 / 7 段')).length,6);
  const loaded=boot({storage});
  assert.equal(vm.runInContext('state.finished',loaded.context),true);
  assert.equal(vm.runInContext('state.gathering.choice',loaded.context),1);
@@ -334,10 +334,10 @@ test('background controls are ignored while a dialog is open',()=>{
   assert.equal(vm.runInContext('state.day',context),2);
 });
 test('the seventh day displays and preserves the earned ending',()=>{
-  const {context,ids,elements}=boot();assert.ok(elements.find(e=>e.id==='endingLab'));
+  const {context,ids,elements}=boot();assert.equal(elements.some(e=>e.id==='endingLab'),false);
   for(let i=0;i<7;i++)vm.runInContext('nextDay()',context);
   assert.equal(vm.runInContext('state.finished',context),true);
-  assert.match(ids.get('speaker').textContent,/結局/);
+  assert.equal(ids.get('speaker').textContent,vm.runInContext('state.ending.title',context));
   assert.equal(ids.get('rest').textContent,'查看結局');
 });
 test('an NPC event is offered only where that resident is present',()=>{
@@ -355,7 +355,7 @@ test('the day-seven ending is not overwritten by a later action',()=>{
   assert.equal(vm.runInContext('state.finished',context),false);
   assert.equal(vm.runInContext('state.time',context),21);
   vm.runInContext('close();nextDay()',context);
-  assert.match(ids.get('speaker').textContent,/結局/);
+  assert.equal(ids.get('speaker').textContent,vm.runInContext('state.ending.title',context));
   const served=vm.runInContext('state.coffeeServed',context);
   vm.runInContext("interact({id:'coffee',name:'咖啡機',type:'object'})",context);
   assert.equal(vm.runInContext('state.coffeeServed',context),served);
@@ -725,4 +725,36 @@ test('M opens the town overview, reports the current position, and leaves other 
   assert.match(ids.get('overviewLocation').textContent,/微光咖啡館/);
   assert.equal(ids.get('overviewPlayer').style.left,'28%');
   assert.equal(ids.get('overviewPlayer').style.top,'43%');
+});
+
+test('the café window reveals each day in the world and the menu has no separate story launcher',()=>{
+ const {context,ids}=boot();
+ for(const id of ['readWeek','openLetter','letterRoom'])assert.equal(ids.has(id),false);
+ ids.get('startGame').onclick();
+ vm.runInContext("interact(objects().find(o=>o.id==='cafe'))",context);
+ const titles=new Set();
+ for(let day=1;day<=7;day++){
+  vm.runInContext("interact(objects().find(o=>o.id==='window'))",context);
+  assert.equal(ids.get('speakerRole').textContent,`第 ${day} 天 · 窗邊座位`);
+  titles.add(ids.get('speaker').textContent);
+  vm.runInContext('close()',context);
+  if(day<7)ids.get('rest').onclick();
+ }
+ assert.equal(titles.size,7);
+});
+
+test('a café conversation leaves the rain story available and the letter can be asked about in person',()=>{
+ const {context,ids,elements}=boot();
+ vm.runInContext("enter('cafe');LUMINA_ARCS.resolveArcChoice(state,'hao',0,0,1)",context);
+ const visit=()=>vm.runInContext("interact(objects().find(o=>o.id==='scene-event'))",context);
+ visit();
+ assert.equal(ids.get('speaker').textContent,'雨天借傘');
+ elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
+ vm.runInContext('close();nextDay()',context);
+ visit();
+ assert.equal(ids.get('speaker').textContent,'雨後的回信');
+ elements.filter(e=>e.id==='eventChoices').at(-1).children[2].onclick();
+ vm.runInContext("close();interact(objects().find(o=>o.id==='hao'))",context);
+ elements.filter(e=>e.id==='dialogChoices').at(-1).children.find(b=>b.textContent==='那封信後來怎麼了？').onclick();
+ assert.match(ids.get('speech').textContent,/還在我口袋/);
 });

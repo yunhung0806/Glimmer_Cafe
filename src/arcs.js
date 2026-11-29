@@ -2,7 +2,7 @@ const arcDice=()=>globalThis.LUMINA_RANDOM?.()??Math.random();
 const c=(label,principles,good,warm,rough)=>({label,principles,good,warm,rough});
 const ARC_DEFINITIONS={
  hao:{theme:'給人希望',chapters:[
-  {day:1,title:'扣在桌上的手機',text:'許浩坐在窗邊，外套還沒脫。手機被他翻過來扣在桌上，每一次亮起都像在提醒他還有事情沒做完。他問你：「有空的時候，反而不知道要去哪裡。你會怎麼陪我坐一下？」',choices:[
+  {day:1,title:'扣在桌上的手機',text:'許浩把手機扣在桌上。桌板嗡了一聲。他的手伸出去，半路轉了個彎，端起那杯已經喝光的水。\n「我可以再坐一下嗎？今天居然準時下班。我在車站站了十分鐘，想不出要去哪裡。」',choices:[
    c('陪他把手機收進口袋，聽他說下班後第一個念頭',[],true,'他想起以前下班會繞去河堤，只是太久沒走，差點忘了那條路。','他只說了句「也許吧」，但手機沒有再被翻過來。'),
    c('借他一支筆，請他在杯墊背面畫今天記得的一片雲',[],true,'線條歪得厲害，他卻第一次笑出來，說原來還記得雲的形狀。','他畫了又擦，杯墊只剩淡淡灰痕，他說下次再試。'),
    c('不追問，只把窗邊的位置留給他',[],false,'他對你點點頭，安靜地喝完那杯咖啡。','他對你點點頭，安靜地喝完那杯咖啡。')]},
@@ -32,7 +32,7 @@ const ARC_DEFINITIONS={
    c('替他留燈，不追問下週的約定',[],false,'他帶著速寫簿走出去，燈還亮著。','他帶著速寫簿走出去，燈還亮著。')]}
  ]},
  ning:{theme:'給人信心',chapters:[
-  {day:1,title:'藏在書頁裡的考卷',text:'方子寧把考卷對折，塞進課本下面。她說不是不想看，是怕一展開就看見別人的期待。',choices:[
+  {day:1,title:'藏在書頁裡的考卷',text:'一角紅墨水從子寧的課本裡露出來。她用拇指蓋住它。\n「老師寫了『再細心一點』。我已經驗算三次了。如果三次還不算細心，要幾次才算？」她把考卷挪到你們中間，手還壓著紙。',choices:[
    c('陪她把錯題分成三類，先看自己能改的那一類',[],true,'她說原來錯題也能被整理，不再是一整片紅色。','她只分出兩題，說明天再看剩下的。'),
    c('跟她說分數不是全部的努力',[],true,'她低頭笑了一下，問你明天還在不在。','她說道理懂，但明天再說。'),
    c('替她把考卷收進資料夾，不追問',[],false,'她把資料夾抱在胸前，點了點頭。','她把資料夾抱在胸前，點了點頭。')]},
@@ -62,7 +62,7 @@ const ARC_DEFINITIONS={
    c('讓她自己留著那句話',[],false,'她把考卷闔上，角落那句話仍留著。','她把考卷闔上，角落那句話仍留著。')]}
  ]},
  yu:{theme:'給人歡喜',chapters:[
-  {day:1,title:'烤箱前的剩麵包',text:'林雨柔看著賣不完的麵包，擔心今晚又要丟掉。她說母親以前從不浪費，她卻連送給誰都不知道。',choices:[
+  {day:1,title:'烤箱前的剩麵包',text:'雨柔拿起最後一個紅豆麵包，秤重，把價籤翻面，又翻回來。\n「昨天有個孩子數了兩次零錢。我想拿給他，又怕全店的人都轉過頭看他。」她把空紙袋撐開：「如果是你，袋子上會寫什麼？」',choices:[
    c('陪她把剩餘麵包分成幾份，寫上可領取的時間',[],true,'她第一次覺得剩下來的東西也有去處，不只是垃圾桶。','她只分出兩份，說先試試看。'),
    c('跟她一起想一句溫和的分享話',[],true,'紙條寫好後，她笑說原來請求幫忙不必不好意思。','話還沒寫完，但烤箱的香味讓她沒再皺眉。'),
    c('讓她自己決定怎麼處理',[],false,'她把托盤端回架上，說再想想。','她把托盤端回架上，說再想想。')]},
@@ -295,6 +295,12 @@ function arcFor(state,id){
  if(id==='hao'&&index===6)choices[0].label='和他確認下次願不願再來，留一張可以改期的約定卡';
  let text=typeof chapter.text==='function'?chapter.text(state):chapter.text;
  const previous=arcFlag(state,id,index);
+ if(id==='hao'&&index===1&&previous?.turns?.length===3){
+  const last=previous.turns[2].choice;
+  const closing=HAO_DIALOGUE[0].final.findIndex(option=>option.label===last);
+  const echoes=['「今天只講一小段。」許浩進門先比了比兩根手指，又收回一根，像是昨天就練習過這個開場。','許浩把那支借來的筆放回桌上。筆夾裡卡著一點杯墊的紙屑。「筆先還你。我另外帶了紙。」','許浩進門前往窗邊看了一眼。「你說不必答應每天來。奇怪，聽完那句話，我今天反而想來。」'];
+  if(echoes[closing])text=echoes[closing]+'\n\n'+text;
+ }
  if(previous&&['ning','yu'].includes(id))text=`上次你選擇「${previous.choice}」。${previous.success?'她把那次小小的進展記了下來。':'事情沒有立刻改變，她仍在找自己願意踏出的下一步。'}\n\n${text}`;
  const project=state.weekProjects?.[id];
  if(project&&globalThis.LUMINA_WEEK&&index>=4)text+=`\n\n${LUMINA_WEEK.projects[id].choices[project.choice].display}${id==='hao'?'他':'她'}仍知道第七天可以選擇帶什麼來。`;

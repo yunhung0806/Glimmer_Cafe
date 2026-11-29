@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const context={};context.window=context;
-for(const file of ['world.js','story.js','npc-actions.js','week.js','endings.js'])vm.runInNewContext(fs.readFileSync(new URL(`../src/${file}`,import.meta.url),'utf8'),context);
+for(const file of ['world.js','life-events.js','story.js','npc-actions.js','week.js','endings.js'])vm.runInNewContext(fs.readFileSync(new URL(`../src/${file}`,import.meta.url),'utf8'),context);
 const story=context.LUMINA_STORY;
 const fresh=()=>({day:1,scene:'cafe',energy:100,events:[],eventSerial:0,kindness:0,principles:[],links:[],community:0});
 test('completed NPC event stays completed and unlocks a later follow-up',()=>{
@@ -169,4 +169,19 @@ test('a propagated action changes the recipient next day and is preserved at the
  assert.match(context.LUMINA_NPC_ACTIONS.resolveNpcAction(state,link.to,'checkin').text,/雨天借傘/);
  state.day=7;assert.match(context.LUMINA_WEEK.gatheringLines(state).join(' '),/雨天借傘/);
  assert.match(context.LUMINA_ENDINGS.storyEnding(state).epilogues.join(' '),/雨天借傘/);
+});
+test('all 29 ordinary situations have distinct authored beginnings and follow-ups',()=>{
+ const definitions=story.storyDefinitions(),ordinary=Object.values(definitions).filter(event=>/^life-\d+$/.test(event.id));
+ assert.equal(ordinary.length,29);
+ assert.equal(new Set(ordinary.map(event=>event.description)).size,29);
+ for(const root of ordinary){const after=definitions[`${root.id}-after`];assert.equal(root.choices.length,3);assert.equal(after.choices.length,3);assert.equal(root.outcomes.length,3);assert.equal(after.outcomes.length,3);assert.equal(after.followupDescriptions.length,3);assert.ok(root.outcomes[0][0]);assert.ok(root.outcomes[0][1]);assert.ok(root.outcomes[2][0]);assert.ok(after.outcomes[0][0]);assert.ok(after.outcomes[0][1]);assert.ok(after.outcomes[2][0]);}
+});
+test('an ordinary event leaves a saved scene trace and exact ending consequence',()=>{
+ const root=Object.values(story.storyDefinitions()).find(event=>event.title==='烤箱故障'),state=fresh();state.scene='bakery';
+ const result=story.resolveStoryChoice(state,root.id,0,.9,.9);
+ assert.match(result.text,/停止使用烤箱/);
+ assert.match(story.sceneEcho(state,'bakery').text,/停止使用烤箱/);
+ assert.equal(story.sceneEcho(state,'cafe'),null);
+ assert.match(context.LUMINA_ENDINGS.endingImpact(state).join(' '),/停止使用烤箱/);
+ state.day=2;assert.match(story.storyEvent(state,`${root.id}-after`).description,/還不能用/);
 });

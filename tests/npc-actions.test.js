@@ -32,3 +32,17 @@ test('dialogue choices expose a concrete follow-up after help',()=>{
  assert.equal(actions.npcActionPrompts(state,'ning')[1].id,'reflect');
  assert.match(actions.resolveNpcAction(state,'ning','reflect').text,/上次/);
 });
+test('trust unlocks one personal confidence with a next-day reply for every resident',()=>{
+ for(const id of ['ning','yu','an','mei','hao','gran']){const state=fresh();assert.equal(actions.npcActionPrompts(state,id).some(item=>item.id==='confidence'),false);
+  assert.match(actions.resolveNpcAction(state,id,'confidence').text,/過幾天/);
+  actions.resolveNpcAction(state,id,'checkin');state.day=2;actions.resolveNpcAction(state,id,'checkin');
+  assert.equal(actions.npcActionPrompts(state,id).at(-1).id,'confidence');
+  const reply=actions.resolveNpcAction(state,id,'confidence');assert.match(reply.text,/。/);
+  assert.equal(state.npcActionFlags[`confidence-${id}`].day,2);
+  assert.equal(actions.npcActionPrompts(state,id).some(item=>item.id==='confidence'),false);
+  assert.equal(actions.confidenceLine(state,id),'');
+  state.day=3;assert.match(actions.confidenceLine(state,id),/。/);
+  assert.equal(actions.resolveNpcAction(state,id,'confidence').text,actions.confidenceLine(state,id));
+  assert.equal(state.npcMemory[id].filter(record=>record.eventId===`confidence-${id}`).length,1);
+ }
+});

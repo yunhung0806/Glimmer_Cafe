@@ -8,7 +8,16 @@ const WEEK_PROJECTS={
   {label:'做成匿名卡，留一處讓別人補上自己的方法',cost:4,result:'她把名字遮起來，留下「我也卡在這裡」。空白處不再是沒寫完，而是留給下一個人的位置。',display:'匿名提示卡留著一格空白，邀請下一個人補上自己的方法。'}]},
  yu:{title:'分享桌的試辦',scene:'bakery',day:3,description:'雨柔願意參加第七天的開放夜，但上次有人到得太晚，麵包已經收了。她不想許下做不到的承諾，也怕有人再次白跑。',choices:[
   {label:'一起試辦固定時段、小份量的分享桌',cost:6,result:'你們只擺出能照顧好的份量，寫清楚取用時段。雨柔說，能持續做的約定，比擺滿一桌更重要。',display:'分享桌寫明取用時段，麵包以小份量準備。'},
-  {label:'改用預留便條，讓不方便到場的人也能領取',cost:4,result:'雨柔把便條夾在袋口，不寫誰需要幫助，只寫取用時間。她終於不必猜誰會站在門外。',display:'麵包袋夾著預留便條，沒到場的人也有一份。'}]}
+  {label:'改用預留便條，讓不方便到場的人也能領取',cost:4,result:'雨柔把便條夾在袋口，不寫誰需要幫助，只寫取用時間。她終於不必猜誰會站在門外。',display:'麵包袋夾著預留便條，沒到場的人也有一份。'}]},
+ an:{title:'安全散步路線',scene:'park',day:3,description:'陳安想邀居民在開放夜後一起走走，卻擔心長椅還在修、路線也不夠清楚。你們想留下什麼樣的邀請？',choices:[
+  {label:'實地走一遍，標出可休息與需繞行的位置',cost:6,result:'你們沿步道逐段確認，陳安把仍需修繕的位置畫成醒目的繞行記號。邀請不再含糊，也不會讓人誤坐舊長椅。',display:'陳安帶來標有休息點與安全繞行處的散步地圖。'},
+  {label:'先做一張由居民補充的散步路線卡',cost:4,result:'陳安留下空白欄，請每位常走公園的人寫上自己熟悉的路；未確認的路段先不推薦。',display:'散步路線卡留著居民親手補上的路段，未確認的位置仍標著提醒。'}]},
+ mei:{title:'街坊互助便條',scene:'shop',day:3,description:'美玲想把雜貨店的互助留言帶到開放夜，又怕求助者被當眾認出。她把便條攤在櫃台，請你一起挑選展示方式。',choices:[
+  {label:'徵得同意後，帶上可以公開的需要與回應',cost:6,result:'美玲逐一詢問便條主人，把不願公開的紙條留在店裡；願意分享的回應被抄在新卡片上。',display:'美玲展示經過同意的互助便條，求助者的私事仍留在店內。'},
+  {label:'只帶匿名的「我可以」清單與空白便條',cost:4,result:'美玲沒有替任何人公布需求。她把空白便條和筆收進盒子，讓想開口的人自己決定寫不寫。',display:'桌上放著匿名的「我可以」清單與空白便條，沒有人被要求說出難處。'}]},
+ gran:{title:'老街故事角',scene:'town',day:3,position:[49,70],description:'周奶奶翻出一疊老街照片，想帶去開放夜；她記得有些人不願被當成往事談論。你們要怎麼整理故事？',choices:[
+  {label:'先向照片裡的人確認，挑一張可分享的合照',cost:6,result:'周奶奶在照片背面記下同意分享的名字，也把不願公開的照片仔細收回盒裡。',display:'故事角只展示取得同意的老街合照，背面留著下一位想說故事的空位。'},
+  {label:'帶空白相框，邀大家自己寫下今日的街角',cost:4,result:'周奶奶把老照片留在盒中，在空白相框旁放筆：「今天也可以是值得記下來的一天。」',display:'周奶奶帶來空白相框與筆，邀居民自己決定要留下哪個今天。'}]}
 };
 function ensureWeek(state){
  const raw=state.weekProjects;
@@ -24,7 +33,7 @@ function resolveProject(state,id,index){
 }
 function gatheringLines(state,choice=state.gathering?.choice??0){
  ensureWeek(state);if(state.gathering)return [...state.gathering.lines];const lines=[choice===0?'你把桌椅排成一圈，請大家輪流說一件這週想留下的事。':'你不安排輪流發言，只把燈留亮，讓大家依自己的步調坐下。'];
- for(const [id,name,absent] of [['hao','許浩','許浩帶著尚未完成的畫簿坐在窗邊。你沒有替他展示還沒準備好的作品。'],['ning','子寧','子寧的提示卡還沒準備好，你留了一個空資料夾，告訴她不急著交出來。'],['yu','雨柔','分享桌尚未試辦，雨柔這晚先來坐坐，沒有被要求帶來麵包。']]){
+ for(const [id,name,absent] of [['hao','許浩','許浩帶著尚未完成的畫簿坐在窗邊。你沒有替他展示還沒準備好的作品。'],['ning','子寧','子寧的提示卡還沒準備好，你留了一個空資料夾，告訴她不急著交出來。'],['yu','雨柔','分享桌尚未試辦，雨柔這晚先來坐坐，沒有被要求帶來麵包。'],['an','陳安','陳安沒有帶散步地圖；他只提醒大家，還沒確認安全的長椅暫時不要坐。'],['mei','美玲','美玲沒有帶店裡的便條；她讓想求助的人私下到櫃台找她。'],['gran','周奶奶','周奶奶把照片留在盒中，今晚先聽大家說起現在的街道。']]){
   const project=state.weekProjects[id];lines.push(project?`${name}：${WEEK_PROJECTS[id].choices[project.choice].display}`:absent);
  }
  if(state.storyFlags?.['rain-after']?.success)lines.push('許浩談起那封已經寄出的信，這次沒有急著轉開話題。');
@@ -33,8 +42,9 @@ function gatheringLines(state,choice=state.gathering?.choice??0){
  if(state.storyFlags?.['bench-after']?.success)lines.push('陳安在門邊邀大家下次去公園坐坐。');
  if(state.storyFlags?.['neighbors-after']?.success)lines.push('美玲帶來留言板上的便條，把尚待回應的需要留在桌角。');
  for(const [id,name] of [['hao','許浩'],['ning','子寧'],['yu','雨柔'],['an','陳安'],['mei','美玲'],['gran','周奶奶']]){const ripple=globalThis.LUMINA_STORY?.townRippleLine(state,id);if(ripple)lines.push(`${name}：${ripple}`)}
+ for(const [id,name] of [['hao','許浩'],['ning','子寧'],['yu','雨柔'],['an','陳安'],['mei','美玲'],['gran','周奶奶']]){if(state.npcActionFlags?.[`confidence-${id}`])lines.push(`${name}：${LUMINA_NPC_ACTIONS.confidences[id].gathering}`)}
  if(state.memoryClues?.length>=6)lines.push('你記得那些被允許聽見的往事，沒有把別人的秘密當成聚會的話題。');
- lines.push(Object.keys(state.weekProjects).length===3?'畫、提示卡和麵包在同一個晚上相遇。這些東西不是突然出現的，是你們幾天裡慢慢準備出來的。':'桌邊仍有空位。沒完成的事沒有被說成完成，大家把下一次的時間留了下來。');
+ lines.push(Object.keys(state.weekProjects).length===6?'六份準備在同一個晚上相遇。每一份都保留了主人的意願，也替下一個人留了位置。':Object.keys(state.weekProjects).length>=3?'幾份準備在同一個晚上相遇；尚未完成的部分，大家也替下次留了位置。':'桌邊仍有空位。沒完成的事沒有被說成完成，大家把下一次的時間留了下來。');
  return lines;
 }
 function resolveGathering(state,choice){ensureWeek(state);if(state.finished||state.day!==7||state.scene!=='cafe'||state.gathering||![0,1].includes(choice))throw Error('現在無法開始開放夜');const lines=gatheringLines(state,choice);state.gathering={day:7,choice,lines};return lines.join('\n\n')}

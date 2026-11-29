@@ -6,6 +6,22 @@ const context={};context.window=context;
 for(const file of ['world.js','life-events.js','story.js','npc-actions.js','week.js','endings.js'])vm.runInNewContext(fs.readFileSync(new URL(`../src/${file}`,import.meta.url),'utf8'),context);
 const story=context.LUMINA_STORY;
 const fresh=()=>({day:1,scene:'cafe',energy:100,events:[],eventSerial:0,kindness:0,principles:[],links:[],community:0});
+test('the route outlook distinguishes today, tomorrow, flexible follow-ups, and expired stories',()=>{
+ const state=fresh();
+ const skipped=fresh();skipped.day=3;
+ assert.equal(story.storyOutlook(skipped).missed.some(event=>event.id==='rain'),true);
+ assert.equal(story.storyOutlook(skipped).missed.some(event=>event.id==='rain-after'),false);
+ assert.equal(story.storyOutlook(state).today.some(event=>event.id==='rain'),true);
+ assert.equal(story.storyOutlook(state).tomorrow.find(event=>event.id==='rain-after').unlockBy,'rain');
+ story.resolveStoryChoice(state,'rain',2,.1,.9);
+ state.day=2;
+ assert.equal(story.storyOutlook(state).today.some(event=>event.id==='rain-after'),true);
+ state.day=3;
+ assert.equal(story.storyOutlook(state).pending.some(event=>event.id==='rain-after'),false);
+ assert.equal(story.storyOutlook(state).missed.some(event=>event.id==='rain-after'),true);
+ state.day=1;story.resolveStoryChoice(state,'life-26',2,.1,.9);state.day=2;
+ assert.equal(story.storyOutlook(state).pending.some(event=>event.id==='life-26-after'),true);
+});
 test('completed NPC event stays completed and unlocks a later follow-up',()=>{
   const state=fresh();assert.equal(story.storyOffer(state,'cafe').id,'rain');
   story.resolveStoryChoice(state,'rain',0,.1,.1);

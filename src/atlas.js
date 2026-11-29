@@ -25,10 +25,17 @@ function atlasCapture(state,storage){
   if(record&&def)add({id:`confidence-${owner}`,title:`${ATLAS_PEOPLE[owner]}願意說出的心事`,scene:'',owner,choice:def.label,outcome:atlasText(def.reply),success:true,day:record.day,kind:'confidence'});
  }
  for(const [id,record] of Object.entries(state.jointFlags||{}))if(globalThis.LUMINA_JOINT?.stories[id]&&record&&typeof record.choice==='string'&&Number.isInteger(record.day)&&record.day>=1&&record.day<=7)add({id:`joint-${id}`,title:record.title,scene:'cafe',owner:record.people?.[0]||'',partner:record.people?.[1]||'',choice:record.choice,outcome:atlasText(record.outcome),success:record.success===true,day:record.day,kind:'joint'});
+ const ending=state.ending;
+ if(state.finished&&ending&&globalThis.LUMINA_ENDINGS?.rules.some(rule=>rule.id===ending.id&&rule.title===ending.title))add({id:`ending-${ending.id}`,title:ending.title,scene:'',owner:'',choice:'完成七日故事',outcome:atlasText(ending.text),success:true,day:7,kind:'ending'});
  const saved=entries.slice(-ATLAS_LIMIT);
  try{storage.setItem(ATLAS_KEY,JSON.stringify(saved))}catch{}
  return saved;
 }
-function atlasProgress(entries){const ids=new Set(entries.filter(item=>item.kind==='event').map(item=>item.id));return {seen:ids.size,total:Object.keys(globalThis.LUMINA_STORY?.storyDefinitions()||{}).length,branches:entries.length}}
+function atlasProgress(entries){
+ const events=Object.keys(globalThis.LUMINA_STORY?.storyDefinitions()||{}),arcIds=Object.keys(ATLAS_PEOPLE).flatMap(owner=>Array.from({length:7},(_,index)=>`arc-${owner}-${index+1}`)),jointIds=Object.keys(globalThis.LUMINA_JOINT?.stories||{}).map(id=>`joint-${id}`),endingIds=(globalThis.LUMINA_ENDINGS?.rules||[]).map(rule=>`ending-${rule.id}`);
+ const count=(kind,ids)=>{const known=new Set(ids);return {seen:new Set(entries.filter(item=>item.kind===kind&&known.has(item.id)).map(item=>item.id)).size,total:ids.length}};
+ const event=count('event',events);
+ return {seen:event.seen,total:event.total,branches:entries.length,events:event,arcs:count('arc',arcIds),joints:count('joint',jointIds),endings:count('ending',endingIds)};
+}
 function atlasClearHistory(state,storage){try{storage.setItem(ATLAS_KEY,'[]')}catch{}return atlasCapture(state,storage)}
 window.LUMINA_ATLAS={key:ATLAS_KEY,read:atlasRead,capture:atlasCapture,progress:atlasProgress,clearHistory:atlasClearHistory};

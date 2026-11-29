@@ -20,7 +20,7 @@ function readBackup(text){
  for(const key of ['jointFlags','jointDrafts'])if(game[key]!==undefined&&!backupObject(game[key]))throw Error(`存檔中的 ${key} 資料無效`);
  for(const key of ['npcMemory','npcTalk'])if(!Object.values(game[key]).every(value=>Array.isArray(value)&&value.length<=1000&&value.every(backupObject)))throw Error(`存檔中的 ${key} 紀錄無效`);
  if(!Object.values(game.arcFlags).every(backupObject)||!game.events.every(backupObject)||!game.links.every(backupObject)||!game.entries.every(backupObject))throw Error('事件與行程紀錄無效');
- if(!Array.isArray(bundle.atlas)||bundle.atlas.length>5000||!bundle.atlas.every(entry=>backupObject(entry)&&backupText(entry.id)&&backupText(entry.title)&&backupText(entry.choice)&&['event','arc','confidence','joint'].includes(entry.kind)&&Number.isInteger(entry.day)&&entry.day>=1&&entry.day<=7))throw Error('已讀圖鑑資料無效');
+ if(!Array.isArray(bundle.atlas)||bundle.atlas.length>5000||!bundle.atlas.every(entry=>backupObject(entry)&&backupText(entry.id)&&backupText(entry.title)&&backupText(entry.choice)&&['event','arc','confidence','joint','ending'].includes(entry.kind)&&Number.isInteger(entry.day)&&entry.day>=1&&entry.day<=7))throw Error('已讀圖鑑資料無效');
  const atlas=bundle.atlas.map(entry=>({id:entry.id.slice(0,64),title:entry.title.slice(0,100),scene:backupText(entry.scene)?entry.scene.slice(0,20):'',owner:backupText(entry.owner)?entry.owner.slice(0,20):'',partner:backupText(entry.partner)?entry.partner.slice(0,20):'',choice:entry.choice.slice(0,240),outcome:backupText(entry.outcome)?entry.outcome.slice(0,360):'',success:entry.success===true,day:entry.day,kind:entry.kind}));
  return {game,atlas,exportedAt:backupText(bundle.exportedAt)?bundle.exportedAt:''};
 }

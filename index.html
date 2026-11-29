@@ -55,6 +55,10 @@
               <div id="residentPlan" class="story-list"></div>
             </details>
             <details class="story-details">
+              <summary>今日與明日的限時提醒</summary>
+              <div id="storyOutlook" class="story-list"></div>
+            </details>
+            <details class="story-details">
               <summary>七日行程與今日事件</summary>
               <div id="storyWeekMap" class="story-list"></div>
               <div class="story-filters">
@@ -78,6 +82,18 @@
             <details class="story-details">
               <summary>已讀故事圖鑑 <span id="atlasCount"></span></summary>
               <p class="atlas-note">重新遊玩會保留已讀分支；本週選擇與結局仍以目前存檔為準。</p>
+              <p id="collectionSummary" class="collection-summary"></p>
+              <details class="story-details">
+                <summary>居民章節與共同對話收藏</summary>
+                <h3>居民七日章節</h3>
+                <div id="residentCollection" class="story-list"></div>
+                <h3>居民共同對話</h3>
+                <div id="jointCollection" class="story-list"></div>
+              </details>
+              <details class="story-details">
+                <summary>結局收藏 <span id="endingCollectionCount"></span></summary>
+                <div id="endingCollection" class="story-list"></div>
+              </details>
               <label class="atlas-filter-label" for="atlasFilter">篩選已讀分支</label>
               <select id="atlasFilter" class="atlas-filter">
                 <option value="all">全部場景與居民</option>

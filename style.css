@@ -2,10 +2,12 @@
 .principles{display:flex;flex-wrap:wrap;gap:6px}.principles span{font-size:12px;padding:5px 8px;border:1px solid #7a7465;border-radius:12px;color:#bdb7ad}.principles span.active{background:#755d46;color:#fff2d8;border-color:#efc991}#network{display:block;width:100%;background:#142225;border:1px solid #56706b;border-radius:10px}#network line{stroke:#e8b67b;stroke-width:2}#network circle{fill:#698b81;stroke:#e8d3aa;stroke-width:2}#network circle.active{fill:#c88760}#network text{font-size:10px;fill:#f3e9d8;text-anchor:middle}
 /* Painted game art replaces the earlier gradient and geometric stand-ins. */
 #map[data-scene=town]{background:#879c8b url('assets/town.png') center/cover no-repeat}
-#map[data-scene=cafe]{background:#8f7761 url('assets/cafe.png') center/cover no-repeat}
-#map[data-scene=school],#map[data-scene=bakery],#map[data-scene=shop],#map[data-scene=park]{background-image:url('assets/places.png');background-repeat:no-repeat;background-size:200% 200%}
-#map[data-scene=school]{background-position:left top}#map[data-scene=bakery]{background-position:right top}#map[data-scene=shop]{background-position:left bottom}#map[data-scene=park]{background-position:right bottom}
-#map[data-scene=memory]{background:#8b8190 url('assets/cafe.png') center/cover no-repeat;filter:saturate(.75)}
+#map[data-scene=cafe]{background:#a77d59}
+#map[data-scene=school]{background:#bdb996}
+#map[data-scene=bakery]{background:#e1c99d}
+#map[data-scene=shop]{background:#b8bb9e}
+#map[data-scene=park]{background:#80b071}
+#map[data-scene=memory]{background:#88829e}
 .player{width:clamp(36px,5vw,76px);height:clamp(70px,11vw,145px);transform:translate(-50%,-80%);background:url('assets/player.png') center bottom/contain no-repeat}.player:before,.player:after{content:none}
 .object.npc{width:clamp(48px,6vw,90px);min-height:clamp(72px,9vw,126px);padding:0 0 4px;background-image:url('assets/characters.png');background-size:300% 200%;background-position:var(--portrait-x) var(--portrait-y);font-size:12px;font-weight:bold;text-shadow:0 2px 4px #000,0 0 4px #000;display:flex;align-items:end;justify-content:center}.object.npc span{display:none}
 .portrait{background:#6c737b url('assets/cafe.png') center/cover no-repeat}.portrait:before{content:none}#portraitArt{left:10%;bottom:0;width:80%;height:100%;border-radius:0;box-shadow:none;background-image:url('assets/characters.png');background-size:300% 200%;background-position:var(--portrait-x) var(--portrait-y);background-repeat:no-repeat}#portraitArt:after{content:none}
@@ -13,7 +15,7 @@
 #map{animation:scene-arrive .45s ease-out}#map .player{animation:walking .28s ease-in-out infinite alternate}.object{transition:transform .18s,filter .18s}.object:hover{transform:translate(-50%,-53%);filter:brightness(1.14)}
 #dialog[data-emotion=happy] .portrait{filter:saturate(1.2) brightness(1.08)}#dialog[data-emotion=sad] .portrait{filter:saturate(.7) brightness(.85)}#dialog[data-emotion=angry] .portrait{filter:sepia(.2) contrast(1.1)}#dialog[data-emotion=surprised] .portrait{filter:brightness(1.18)}
 @keyframes scene-arrive{from{opacity:.3;filter:blur(6px)}to{opacity:1;filter:blur(0)}}@keyframes walking{from{margin-top:0}to{margin-top:-3px}}
-/* The town is a readable miniature map; interiors keep their full paintings. */
+/* The town and interiors are painted from tile data. */
 #map[data-scene=town]{background:radial-gradient(ellipse at 18% 18%,#d8eac6 0 13%,transparent 14%),radial-gradient(ellipse at 82% 76%,#badcb4 0 17%,transparent 18%),linear-gradient(18deg,transparent 0 44%,#e8d7bb 45% 54%,transparent 55%),linear-gradient(102deg,#a9d7b7 0 37%,#e9d8bc 38% 49%,#a3d2b4 50% 100%)}
 #map[data-scene=town] .object{min-width:90px;min-height:66px;border:2px solid #f9ead2;border-radius:18px;background:linear-gradient(145deg,#e7ad79,#b96d57);box-shadow:inset 0 4px 8px #ffffff70,0 9px 0 #855d52,0 16px 18px #405b5277;font-weight:bold;text-shadow:0 2px 2px #553e3b}#map[data-scene=town] .object span{display:block;font-size:27px}
 #map[data-scene=town] .object.npc{width:78px;min-width:78px;min-height:78px;background:radial-gradient(circle at 50% 26%,#f4d0ac 0 19%,transparent 20%),linear-gradient(140deg,#648c9a,#404d71);border-radius:38px 38px 16px 16px;align-items:end;padding-bottom:8px;font-size:11px}
@@ -21,7 +23,7 @@
 #map[data-scene=town] .player{width:39px;height:64px;background:none;filter:drop-shadow(0 8px 3px #49665a88)}#map[data-scene=town] .player:before{content:'';display:block;width:30px;height:31px;margin:auto;border-radius:50%;background:radial-gradient(circle at 50% 60%,#f2c6a2 0 54%,transparent 56%),#3a3c4a;border:3px solid #394651;box-shadow:inset 0 3px 4px #fff8}#map[data-scene=town] .player:after{content:'';display:block;width:31px;height:33px;margin:-1px auto 0;border-radius:12px 12px 8px 8px;background:linear-gradient(130deg,#f1d8b4,#8da9aa);border:3px solid #516979}
 #map:not([data-scene=town]) .object,#map:not([data-scene=town]) .player{display:none}
 #dialog.system{display:flex;align-items:center;justify-content:center;background:linear-gradient(#152027b8,#152027e8),url('assets/cafe.png') center/cover no-repeat}#dialog.system .portrait{display:none}#dialog.system .dialogBody{width:min(660px,calc(100% - 32px));min-height:300px;border:1px solid #dbbd91;border-radius:18px;padding:50px;box-shadow:0 25px 80px #000a}
-/* Scene actors sit on the illustration; conversations occupy only that frame. */
+/* Conversations occupy the scene frame. */
 #mapFrame{position:relative}#mapFrame #map{display:block}#mapFrame #dialog{position:absolute;inset:0;grid-template-columns:48% 52%;border:3px solid #af946b;border-radius:10px;overflow:hidden}#mapFrame #dialog .portrait{min-height:0;height:100%}#mapFrame #dialog .dialogBody{min-height:0;padding:clamp(20px,3vw,48px)}#mapFrame #dialog .dialogBody h2{font-size:clamp(22px,3vw,42px)}#mapFrame #dialog .dialogBody>p{font-size:clamp(15px,1.6vw,21px);margin:10px 0}#mapFrame #dialog #conversation{max-height:17vh}#mapFrame #dialog .dialogBody .note{margin:5px 0}#mapFrame #dialog.system .dialogBody{min-height:0}
 #map:not([data-scene=town]) .object{display:flex;flex-direction:column;justify-content:end;align-items:center;min-width:70px;min-height:60px;padding:4px 7px;cursor:pointer}#map:not([data-scene=town]) .object.npc{display:flex;width:clamp(58px,6vw,82px);height:clamp(75px,8vw,108px);min-width:0;min-height:0;border-radius:18px;background-image:url('assets/characters.png');background-size:300% 200%;background-position:var(--portrait-x) var(--portrait-y);box-shadow:0 7px 20px #192b2b99}#map:not([data-scene=town]) .object b{font-size:12px;line-height:1.1;padding:4px 6px;border-radius:5px;background:#152529d9;text-shadow:0 1px 3px #000;white-space:nowrap}#map:not([data-scene=town]) .object:after{content:attr(data-hotkey);position:absolute;right:-9px;top:-10px;width:25px;height:25px;line-height:22px;border:2px solid #f6e6bf;border-radius:50%;background:#aa7650;color:white;font-weight:bold;box-shadow:0 3px 7px #0008}#map:not([data-scene=town]) .object:hover,#map:not([data-scene=town]) .object:focus{outline:3px solid #ffe3a3;filter:brightness(1.12)}#map:not([data-scene=town]) .object span{font-size:20px}#map:not([data-scene=town]) .object.npc span{display:none}
 #map[data-scene=town] .object b{font-size:inherit}#interact{display:inline-block}
@@ -52,3 +54,5 @@ button:focus-visible,input:focus-visible,select:focus-visible,#map .object:focus
 /* Town terrain and the walking actor are rendered from tile data on one canvas. */
 #map[data-scene=town]{background:#74bd62;animation:none}
 #map[data-scene=town] .town-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;image-rendering:pixelated}
+#map:not([data-scene=town]){animation:none;filter:none}
+#map:not([data-scene=town]) .indoor-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;image-rendering:pixelated}

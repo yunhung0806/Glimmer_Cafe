@@ -40,11 +40,13 @@ test('game boots, shows a story marker, and records an NPC memory through the sc
   assert.equal(ids.has('journal'),false);
   assert.equal(ids.has('principles'),false);
 });
-test('indoor scenes use click interactions and ignore movement controls',()=>{
+test('pixel interiors render a tile canvas, move the player, and keep click interactions',()=>{
  const {context,ids,pressKey}=boot();vm.runInContext("enter('cafe');showGame(true)",context);
- assert.equal(ids.get('map').children.some(child=>child.className==='player indoor-player'),false);
- const start=vm.runInContext('state.x',context);ids.get('moveRight').onclick();pressKey('d');assert.equal(vm.runInContext('state.x',context),start);
- assert.equal(ids.get('movePad').hidden,true);assert.equal(ids.get('interact').hidden,true);
+ const canvas=ids.get('map').children.find(child=>child.className==='indoor-canvas');assert.ok(canvas);
+ assert.equal(canvas.width,context.LUMINA_INTERIORS.width);
+ const start=vm.runInContext('state.x',context);ids.get('moveRight').onclick();assert.ok(vm.runInContext('state.x',context)>start);
+ assert.equal(ids.get('movePad').hidden,false);assert.equal(ids.get('interact').hidden,false);
+ assert.equal(pressKey('d').defaultPrevented,true);
  ids.get('map').children.find(child=>child.dataset.objectId==='window').click();assert.equal(ids.get('speaker').textContent,'玻璃門上的字');
  vm.runInContext('close()',context);
  vm.runInContext("state.storyFlags['rain-after']={day:2,success:true};render()",context);
@@ -54,8 +56,16 @@ test('every indoor object can be approached from its entrance without crossing f
  const {context}=boot();const unreachable=vm.runInContext(`(()=>{const missing=[];for(const scene of ['cafe','school','bakery','shop','park','memory']){
   const [sx,sy]=scenes[scene].spawn,queue=[[sx,sy]],seen=new Set([sx+','+sy]);let head=0;
   while(head<queue.length){const [x,y]=queue[head++];for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]]){const nx=x+dx,ny=y+dy,key=nx+','+ny;if(!seen.has(key)&&LUMINA_INTERIORS.canWalk(scene,nx,ny)){seen.add(key);queue.push([nx,ny])}}}
-  for(const [,name,,x,y] of scenes[scene].objects)if(!queue.some(([px,py])=>Math.hypot(px-x,py-y)<16))missing.push(scene+':'+name)
+  for(let day=1;day<=7;day++){state.day=day;state.scene=scene;for(const {name,x,y} of objects())if(!queue.some(([px,py])=>Math.hypot(px-x,py-y)<16))missing.push(scene+':'+day+':'+name)}
  }return missing})()`,context);assert.equal(unreachable.length,0,unreachable.join(', '));
+});
+
+test('an old indoor save inside new furniture moves to the nearest open tile',()=>{
+ const storage=new Map([['lumina-cafe-v2',JSON.stringify({scene:'cafe',x:80,y:25,day:2})]]);
+ const {context}=boot({storage});
+ assert.equal(vm.runInContext('LUMINA_INTERIORS.canWalk(state.scene,state.x,state.y)',context),true);
+ assert.notEqual(vm.runInContext('state.x',context),80);
+ assert.equal(vm.runInContext('state.scene',context),'cafe');
 });
 test('the day-end summary can be declined without advancing the week',()=>{
  const {context,ids}=boot();let prompt='';context.confirm=message=>{prompt=message;return false};

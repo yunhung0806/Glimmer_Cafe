@@ -13,12 +13,33 @@ function setup(){
 test('all interiors have traversable floors, meaningful collision, and sliding movement',()=>{
  const {interiors}=setup();for(const scene of ['cafe','school','bakery','shop','park','memory']){
   assert.equal(interiors.canWalk(scene,15,75),true,`${scene} entrance`);
-  assert.equal(interiors.canWalk(scene,1,75),false,`${scene} wall`);
+  assert.equal(interiors.canWalk(scene,1,60),false,`${scene} wall`);
+  assert.equal(interiors.canWalk(scene,2,78),true,`${scene} door tile`);
   assert.equal(interiors.canWalk(scene,50,75),true,`${scene} main aisle`);
  }
  assert.equal(interiors.canWalk('cafe',80,25),false);
  assert.equal(interiors.canWalk('park',80,53),false);
- const [x,y]=interiors.move('cafe',76.5,25,1,1,.05);assert.equal(x,76.5);assert.ok(y>25);
+ assert.equal(interiors.rooms.cafe.solid[4][25],true);
+ let sliding=false;
+ for(let y=18;y<85&&!sliding;y+=2)for(let x=8;x<92&&!sliding;x+=2){
+  if(!interiors.canWalk('cafe',x,y))continue;
+  const [nextX,nextY]=interiors.move('cafe',x,y,1,1,.05);
+  sliding=(nextX===x&&nextY>y)||(nextY===y&&nextX>x);
+ }
+ assert.equal(sliding,true,'the actor can slide along furniture');
+});
+
+test('each scene paints pixel floor and furnishings from its tile layout',()=>{
+ const {interiors}=setup();
+ for(const scene of ['cafe','school','bakery','shop','park','memory']){
+  const colors=new Set(),rectangles=[];
+  const context={fillRect(x,y,w,h){rectangles.push([x,y,w,h]);colors.add(this.fillStyle)}};
+  interiors.draw({getContext:()=>context},scene,15,75,'down',-1);
+  assert.ok(rectangles.length>interiors.cols*interiors.rows,scene);
+  assert.ok(colors.has(interiors.rooms[scene].colors.floor),scene);
+  assert.ok(colors.has(interiors.rooms[scene].colors.edge),scene);
+  assert.ok(interiors.rooms[scene].furniture.length>=5,scene);
+ }
 });
 
 test('five distinct pair scenes unlock only when residents meet and have talked',()=>{

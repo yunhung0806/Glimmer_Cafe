@@ -417,12 +417,27 @@
     };
   }
 
-  function draw(canvas, camera, xPercent, yPercent, direction, frame) {
+  function draw(canvas, camera, xPercent, yPercent, direction, frame, world) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.imageSmoothingEnabled = false;
     const terrain = getTerrain();
     ctx.drawImage(terrain, camera.x, camera.y, camera.width, camera.height, 0, 0, canvas.width, canvas.height);
+    if (world?.weekProjects?.gran) {
+      const point = screenPoint(camera, 49, 70);
+      const scale = camera.scale;
+      const rx = Math.round(point.x - 18 * scale), ry = Math.round(point.y - 28 * scale);
+      rect(ctx, '#6a4d42', rx, ry, 36 * scale, 28 * scale);
+      rect(ctx, '#ead8ae', rx + 4 * scale, ry + 3 * scale, 28 * scale, 19 * scale);
+      if (world.weekProjects.gran.choice === 0) {
+        rect(ctx, '#9b776a', rx + 7 * scale, ry + 6 * scale, 22 * scale, 11 * scale);
+        rect(ctx, '#e7c7a4', rx + 13 * scale, ry + 7 * scale, 6 * scale, 7 * scale);
+      } else {
+        rect(ctx, '#aa8265', rx + 8 * scale, ry + 7 * scale, 20 * scale, 12 * scale);
+        rect(ctx, '#ead8ae', rx + 11 * scale, ry + 10 * scale, 14 * scale, 6 * scale);
+      }
+      rect(ctx, '#53473c', rx + 15 * scale, ry + 27 * scale, 6 * scale, 10 * scale);
+    }
     const actor = screenPoint(camera, xPercent, yPercent);
     ctx.save();
     ctx.translate(Math.round(actor.x), Math.round(actor.y));

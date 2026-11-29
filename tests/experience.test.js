@@ -42,6 +42,49 @@ test('each scene paints pixel floor and furnishings from its tile layout',()=>{
  }
 });
 
+test('six memory rooms have distinct furniture, safe entrances, and reachable clues',()=>{
+ const {interiors}=setup(),signatures=new Set();
+ for(const id of ['hao','ning','yu','an','mei','gran']){
+  const world={memoryOwner:id},room=interiors.roomFor('memory',world);
+  signatures.add(JSON.stringify(room.furniture));
+  assert.equal(interiors.canWalk('memory',15,75,world),true,id);
+  const queue=[[15,75]],seen=new Set(['15,75']);let head=0;
+  while(head<queue.length){
+   const [x,y]=queue[head++];
+   for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]]){
+    const nx=x+dx,ny=y+dy,key=nx+','+ny;
+    if(!seen.has(key)&&interiors.canWalk('memory',nx,ny,world)){seen.add(key);queue.push([nx,ny])}
+   }
+  }
+  for(const [index,point] of interiors.memoryCluePositions[id].entries()){
+   assert.ok(queue.some(([x,y])=>Math.hypot(x-point[0],y-point[1])<16),`${id} clue ${index+1}`);
+  }
+ }
+ assert.equal(signatures.size,6);
+});
+
+test('story results paint distinct pixels and resident patrols stay on open tiles',()=>{
+ const {interiors}=setup();
+ const paint=(scene,world)=>{
+  const pixels=[];
+  const context={fillRect(x,y,w,h){pixels.push([this.fillStyle,x,y,w,h])}};
+  interiors.draw({getContext:()=>context},scene,15,75,'down',-1,[],world);
+  return pixels;
+ };
+ const initial=paint('cafe',{storyFlags:{},weekProjects:{}});
+ const after=paint('cafe',{storyFlags:{rain:{success:true},'rain-after':{success:true}},weekProjects:{hao:{choice:0}}});
+ assert.ok(after.length>initial.length);
+ assert.ok(after.some(([color])=>color==='#6b9c8c'));
+ const repaired=paint('park',{storyFlags:{bench:{success:true}}});
+ const unsafe=paint('park',{storyFlags:{bench:{success:false}}});
+ assert.notDeepEqual(repaired,unsafe);
+ for(const [scene,id,x,y] of [['cafe','hao',55,47],['school','ning',67,48],['bakery','yu',67,48],['shop','mei',63,74],['park','an',67,48]]){
+  const points=Array.from({length:33},(_,i)=>interiors.residentPosition(scene,id,x,y,i/4,{}));
+  assert.ok(points.every(([px,py])=>interiors.canWalk(scene,px,py)),`${scene} patrol`);
+  assert.ok(points.some(point=>Math.hypot(point[0]-points[0][0],point[1]-points[0][1])>0.5),`${scene} moves`);
+ }
+});
+
 test('five distinct pair scenes unlock only when residents meet and have talked',()=>{
  const {joint,state}=setup();assert.equal(joint.candidates(state,Object.keys(state.counts)).length,5);
  for(const [id,story] of Object.entries(joint.stories)){

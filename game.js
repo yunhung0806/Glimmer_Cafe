@@ -319,30 +319,24 @@ function finishResidentArc(id,result,count){
  $('speakerRole').textContent=`${people[id].name} · ${id==='hao'?'主線談心':'七日故事'} ${count+1} / 7 · 今天已完成`;
  note(`${people[id].name}的故事「${result.title}」：${result.choice}`);save();render();
 }
-function openHaoConversation(){
- const view=LUMINA_ARCS.haoConversation(state);if(!view)return;
- const openedDay=state.day;
- openSystem(view.title,view.text);$('speakerRole').textContent=`許浩 · 主線談心 ${view.chapter} / 7 · 第 ${view.turn+1} / 3 輪`;
- $('dialogHelp').textContent='選擇回應繼續談心 · Esc 暫離，進度會保留';
- const [x,y]=portraitPositions.hao;$('portraitArt').style.setProperty('--portrait-x',x);$('portraitArt').style.setProperty('--portrait-y',y);$('dialog').classList.remove('system');
- if(view.history.length)$('conversation').append(arcTranscript(view.history));
- storyButtons(view.choices,index=>{
-  const current=LUMINA_ARCS.haoConversation(state);
-  if(state.day!==openedDay||!current||current.chapter!==view.chapter||current.turn!==view.turn)return;
-  const result=LUMINA_ARCS.advanceHaoConversation(state,index,view.turn);markMet('hao');save();render();
-  if(result.complete)finishResidentArc('hao',result,view.chapter-1);else openHaoConversation();
- });
-}
 function openResidentArc(id){
  if(state.finished||!LUMINA_ARCS.definitions[id]||residentSchedule(state.day)[id]!==state.scene)return;
- const chapter=LUMINA_ARCS.arcFor(state,id),count=LUMINA_ARCS.arcCount(state,id);
+ const chapter=LUMINA_ARCS.arcFor(state,id);
  if(!chapter){openSystem(`${people[id].name} · 故事回顧`,LUMINA_ARCS.arcRecap(state,id));return}
- if(id==='hao'){openHaoConversation();return}
- openSystem(chapter.title,chapter.text);$('speakerRole').textContent=`${people[id].name} · 七日故事 ${count+1} / 7`;
+ openResidentConversation(id);
+}
+function openResidentConversation(id){
+ const view=LUMINA_ARCS.residentConversation(state,id);if(!view)return;
+ const openedDay=state.day;
+ openSystem(view.title,view.text);$('speakerRole').textContent=`${people[id].name} · ${id==='hao'?'主線談心':'七日故事'} ${view.chapter} / 7 · 第 ${view.turn+1} / 3 輪`;
+ $('dialogHelp').textContent='選擇回應繼續談心 · Esc 暫離，進度會保留';
  const [x,y]=portraitPositions[id];$('portraitArt').style.setProperty('--portrait-x',x);$('portraitArt').style.setProperty('--portrait-y',y);$('dialog').classList.remove('system');
- storyButtons(chapter.choices,index=>{
-  if(LUMINA_ARCS.arcStatus(state,id)!=='ready')return;
-  const result=LUMINA_ARCS.resolveArcChoice(state,id,index);markMet(id);finishResidentArc(id,result,count);
+ if(view.history.length)$('conversation').append(arcTranscript(view.history));
+ storyButtons(view.choices,index=>{
+  const current=LUMINA_ARCS.residentConversation(state,id);
+  if(state.day!==openedDay||!current||current.chapter!==view.chapter||current.turn!==view.turn)return;
+  const result=LUMINA_ARCS.advanceResidentConversation(state,id,index,view.turn);markMet(id);save();render();
+  if(result.complete)finishResidentArc(id,result,view.chapter-1);else openResidentConversation(id);
  });
 }
 function openWeekProject(id){

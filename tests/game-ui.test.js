@@ -108,17 +108,16 @@ test('three resident stories play through seven days, projects, a gathering, and
    const menu=elements.filter(e=>e.id==='dialogChoices').at(-1);
    assert.match(menu.children.at(-1).textContent,/故事|談心/);
    menu.children.at(-1).onclick();
-   const panel=elements.filter(e=>e.id==='eventChoices').at(-1);
-   panel.children[0].onclick();
-   if(id==='hao'){
-    assert.equal(vm.runInContext("LUMINA_ARCS.arcCount(state,'hao')",context),day-1);
-    assert.match(ids.get('speakerRole').textContent,/第 2 \/ 3 輪/);
+   for(let turn=0;turn<3;turn++){
+    const panel=elements.filter(e=>e.id==='eventChoices').at(-1);
     panel.children[0].onclick();
-    assert.equal(vm.runInContext('state.arcDrafts.hao.choices.length',context),1);
-    elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
-    elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
+    if(turn<2){
+     assert.equal(vm.runInContext(`LUMINA_ARCS.arcCount(state,'${id}')`,context),day-1);
+     assert.equal(vm.runInContext(`state.arcDrafts['${id}'].choices.length`,context),turn+1);
+    }
    }
    assert.equal(vm.runInContext(`LUMINA_ARCS.arcCount(state,'${id}')`,context),day);
+   const panel=elements.filter(e=>e.id==='eventChoices').at(-1);
    panel.children[0].onclick();
    assert.equal(vm.runInContext(`LUMINA_ARCS.arcCount(state,'${id}')`,context),day);
    vm.runInContext('close()',context);
@@ -172,6 +171,27 @@ test('main dialogue resumes after Escape and reload, then records all three resp
  assert.equal(vm.runInContext('state.arcDrafts.hao',loaded.context),undefined);
 });
 
+test('Ning resumes a saved middle round and the closing choice changes her next reply',()=>{
+ const storage=new Map(),first=boot({storage});
+ vm.runInContext("enter('cafe');openResidentArc('ning')",first.context);
+ first.elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
+ assert.equal(vm.runInContext('state.arcDrafts.ning.choices.length',first.context),1);
+ assert.equal(vm.runInContext('state.events.filter(e=>e.arc&&e.owner===\"ning\").length',first.context),0);
+ vm.runInContext('close()',first.context);
+ const loaded=boot({storage});
+ vm.runInContext("openPerson('ning')",loaded.context);
+ assert.match(loaded.elements.filter(e=>e.id==='dialogChoices').at(-1).children.at(-1).textContent,/接著聊/);
+ vm.runInContext("openResidentArc('ning')",loaded.context);
+ assert.match(loaded.ids.get('speakerRole').textContent,/第 2 \/ 3 輪/);
+ loaded.elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
+ loaded.elements.filter(e=>e.id==='eventChoices').at(-1).children[1].onclick();
+ assert.equal(vm.runInContext('state.arcFlags.ning[1].finalIndex',loaded.context),1);
+ assert.equal(vm.runInContext('state.arcFlags.ning[1].turns.length',loaded.context),3);
+ vm.runInContext("close();nextDay();enter('school');openResidentArc('ning')",loaded.context);
+ loaded.elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
+ assert.match(loaded.ids.get('speech').textContent,/分數以外的努力/);
+});
+
 test('an unfinished main conversation survives a new day without skipping its chapter',()=>{
  const {context,elements,ids}=boot();
  vm.runInContext("enter('cafe');openResidentArc('hao')",context);
@@ -203,7 +223,9 @@ test('the park, grocery, and street residents have saved seven-day dialogue entr
   entry.onclick();
   const options=elements.filter(e=>e.id==='eventChoices').at(-1).children;
   assert.equal(options.length,3);
-  options[0].onclick();
+  for(let turn=0;turn<3;turn++){
+   elements.filter(e=>e.id==='eventChoices').at(-1).children[0].onclick();
+  }
   assert.equal(vm.runInContext(`LUMINA_ARCS.arcCount(state,'${id}')`,context),1);
   assert.equal(vm.runInContext(`LUMINA_ARCS.arcStatus(state,'${id}')`,context),'done-today');
   vm.runInContext('close()',context);
